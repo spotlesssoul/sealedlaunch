@@ -444,8 +444,17 @@ if (typeof document !== 'undefined') {
     });
     $('btn-commit').disabled = phase !== 'setup';
     $('btn-reveal').disabled = phase !== 'committed';
-    $('btn-tamper').disabled = phase !== 'committed';
-    $('btn-underfund').disabled = phase !== 'committed';
+    const attacksUnlocked = phase === 'committed';
+    $('btn-tamper').disabled = !attacksUnlocked;
+    $('btn-underfund').disabled = !attacksUnlocked;
+    const attackHint = $('attack-hint');
+    attackHint.classList.toggle('is-unlocked', attacksUnlocked);
+    attackHint.textContent = {
+      setup: '🔒 Commit first to unlock attack tests.',
+      committed: '🔓 Attack tests unlocked — try them before Reveal all.',
+      revealed: 'Attack tests closed — bids are revealed. Reset to try again.',
+      cleared: 'Attack tests closed — simulation settled. Reset to try again.',
+    }[phase];
     $('btn-clear').disabled = phase !== 'revealed';
     setBidInputsLocked(phase !== 'setup');
     $('phase-label').textContent = {
@@ -505,6 +514,8 @@ if (typeof document !== 'undefined') {
       $('preview-hash').textContent = participants[0].commitment;
       $('preview-error').textContent = '';
       $('commitment-box').hidden = false;
+      $('attack-result').hidden = true;
+      $('attack-result').innerHTML = '';
       logLine(`commit() × ${participants.length} — each paid the fixed ${QUOTE(PARAMS.ticket)} ticket; only hashes are on-chain.`, 'ok');
       logLine('Observer view: addresses + participation visible; bid size and max price are NOT in the transaction (the amount paid at commit is the fixed ticket in both quote modes).');
       renderChainView();
@@ -522,15 +533,28 @@ if (typeof document !== 'undefined') {
     return { ok: true };
   }
 
+  function showAttackResult(title, detail) {
+    const box = $('attack-result');
+    box.innerHTML = `<strong>${esc(title)}</strong><br>${esc(detail)}<br><span>Your sealed bid is unchanged — Reveal all still works normally.</span>`;
+    box.hidden = false;
+  }
   function doTamper() {
+    if (phase !== 'committed' || !participants.length) return;
     const you = participants[0];
     const tamperedBid = you.bid * 2n;
     const r = tryReveal(you, tamperedBid, you.maxPrice, you.salt, tamperedBid);
+    showAttackResult(
+      `Attack rejected: doubled bid → ${r.error.split(' — ')[0]}`,
+      `Reveal with ${QUOTE(tamperedBid)} does not match the sealed commitment hash.`);
     logLine(`Attack: reveal with a doubled bid (${QUOTE(tamperedBid)}) → revert ${r.error}. The commitment binds you to the sealed bid.`, 'err');
   }
   function doUnderfund() {
+    if (phase !== 'committed' || !participants.length) return;
     const you = participants[0];
     const r = tryReveal(you, you.bid, you.maxPrice, you.salt, you.bid / 2n);
+    showAttackResult(
+      `Attack rejected: pay half → ${r.error.split(' — ')[0]}`,
+      `Paying ${QUOTE(you.bid / 2n)} is below the sealed bid ${QUOTE(you.bid)}; reveal must pay the bid exactly.`);
     logLine(`Attack: reveal paying only half the bid → revert ${r.error}. An unfunded giant commit cannot distort clearing.`, 'err');
   }
 
@@ -781,6 +805,8 @@ if (typeof document !== 'undefined') {
   function reset() {
     participants = [];
     $('commitment-box').hidden = true;
+    $('attack-result').hidden = true;
+    $('attack-result').innerHTML = '';
     $('results-box').hidden = true;
     $('txlog').innerHTML = '';
     renderChainView();

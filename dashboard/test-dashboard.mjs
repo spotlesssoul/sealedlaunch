@@ -341,6 +341,25 @@ check('commitment preview, input lock, repo link, and funding status regressions
   ok(js.includes('COMMIT_INPUT_IDS.forEach((id) => { $(id).disabled = locked; });') && js.includes("[data-bid-chip]"),
      'bid chips share the lock switch');
   ok(js.includes('function updateSummary') && js.includes('finalizeAuction(set, PARAMS)'), 'summary rail estimates with contract clearing math');
+  ok(html.includes('id="attack-hint"') && html.includes('Commit first to unlock attack tests') &&
+     html.includes('id="btn-tamper" class="button danger" disabled aria-describedby="attack-hint"') &&
+     html.includes('id="btn-underfund" class="button danger" disabled aria-describedby="attack-hint"') &&
+     html.includes('id="attack-result"') && html.includes('aria-live="polite"'),
+     'attack buttons start disabled with a visible unlock hint and live verdict box');
+  ok(js.includes("const attacksUnlocked = phase === 'committed';") &&
+     js.includes("$('btn-tamper').disabled = !attacksUnlocked;") &&
+     js.includes("$('btn-underfund').disabled = !attacksUnlocked;") &&
+     js.includes('Attack tests unlocked — try them before Reveal all.') &&
+     js.includes('Attack tests closed — bids are revealed. Reset to try again.'),
+     'attack buttons enable only after Commit and close after Reveal with clear status');
+  ok(js.includes('function showAttackResult') &&
+     js.includes('Attack rejected: doubled bid') && js.includes('Attack rejected: pay half') &&
+     js.includes('Your sealed bid is unchanged — Reveal all still works normally.') &&
+     js.includes("if (phase !== 'committed' || !participants.length) return;"),
+     'both attacks show an in-place verdict and cannot run outside reveal window');
+  ok(css.includes('.button.danger:not(:disabled)') && css.includes('.attack-hint.is-unlocked') &&
+     css.includes('.attack-result'),
+     'enabled attack buttons, unlocked hint, and verdict are visibly distinct');
   ok(true,
      'all commitment-determining inputs share the lock switch');
   ok(js.includes("setBidInputsLocked(phase !== 'setup');"),

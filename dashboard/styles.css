@@ -129,6 +129,13 @@ h3 { margin: 0 0 .55rem; font-size: 1.05rem; }
 .button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); box-shadow: 0 8px 22px rgba(36, 86, 214, .2); }
 .button.primary:hover:not(:disabled), .button.primary:focus-visible:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
 .button.danger { border-color: rgba(185, 28, 28, .55); color: #991b1b; background: rgba(185, 28, 28, .06); }
+.button.danger:not(:disabled) {
+  border-color: #b91c1c; color: #7f1d1d; background: #fee2e2;
+  box-shadow: 0 6px 16px rgba(185, 28, 28, .18); opacity: 1;
+}
+.button.danger:hover:not(:disabled), .button.danger:focus-visible:not(:disabled) {
+  border-color: #991b1b; color: #7f1d1d; background: #fecaca;
+}
 .button.small { padding: .45rem .7rem; font-size: .88rem; white-space: nowrap; }
 .button:disabled { opacity: .48; cursor: not-allowed; box-shadow: none; }
 
@@ -560,6 +567,22 @@ form.card input.max-price-input:focus { outline: none; }
 .phase-actions, .attack-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; margin-top: 1rem; }
 .attack-actions { grid-template-columns: repeat(2, 1fr); margin-top: .6rem; }
 .phase-actions .button, .attack-actions .button { min-height: 42px; padding: .5rem .65rem; border-radius: 999px; font-size: .86rem; }
+.attack-hint {
+  margin: 1rem 0 0; padding: .55rem .75rem; border: 1px dashed rgba(185, 28, 28, .45);
+  border-radius: 10px; color: #991b1b; background: rgba(254, 226, 226, .45);
+  font-size: .86rem; font-weight: 700; text-align: center;
+}
+.attack-hint.is-unlocked {
+  border-style: solid; border-color: rgba(4, 120, 87, .5);
+  color: #065f46; background: rgba(209, 250, 229, .65);
+}
+.attack-result {
+  margin-top: .6rem; padding: .7rem .85rem; border: 1px solid rgba(185, 28, 28, .5);
+  border-left: 4px solid #b91c1c; border-radius: 10px;
+  color: #7f1d1d; background: #fff1f2; font-size: .9rem; line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.attack-result[hidden] { display: none; }
 .sim-details { margin-top: 1.1rem; border-top: 1px solid var(--border); padding-top: .85rem; }
 .sim-details summary { cursor: pointer; color: var(--accent); font-weight: 750; }
 .sim-details > p { margin: .8rem 0 1rem; }

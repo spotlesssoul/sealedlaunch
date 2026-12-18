@@ -180,10 +180,12 @@
           <button type="button" id="btn-clear" class="button primary" disabled>Finalize clearing</button>
           <button type="button" id="btn-reset" class="button">Reset</button>
         </div>
+        <p id="attack-hint" class="attack-hint" role="status">🔒 Commit first to unlock attack tests.</p>
         <div class="attack-actions" aria-label="Simulation attacks">
-          <button type="button" id="btn-tamper" class="button danger" disabled>Attack: doubled bid</button>
-          <button type="button" id="btn-underfund" class="button danger" disabled>Attack: pay half</button>
+          <button type="button" id="btn-tamper" class="button danger" disabled aria-describedby="attack-hint">Attack: doubled bid</button>
+          <button type="button" id="btn-underfund" class="button danger" disabled aria-describedby="attack-hint">Attack: pay half</button>
         </div>
+        <div id="attack-result" class="attack-result" role="status" aria-live="polite" hidden></div>
 
         <details class="sim-details">
           <summary>Simulation details &amp; commitment preview</summary>
