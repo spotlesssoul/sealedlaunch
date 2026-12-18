@@ -144,8 +144,7 @@ Accounting invariant after finalize:
   CSPRNG salt enforced in the dashboard; tax/duration config bounded;
   finalize batched (200 participants: max 1.16M gas/tx typical,
   2.88M constructed worst case). Regression tests cover each.
-- **Remaining limitations:** deployed live on BSC testnet but not
-  submitted yet; post-launch trading/tax/dividend behavior not tested live;
+- **Remaining limitations:** deployed live on BSC testnet and submitted; post-launch trading/tax/dividend behavior not tested live;
   ERC20 quote mode supports only plain Portal-enabled
   18-decimal tokens — fee-on-transfer quotes are rejected by
   balance-delta checks, and rebasing/paused/blacklist-capable tokens are

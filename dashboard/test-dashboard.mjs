@@ -221,7 +221,7 @@ check('multi-view shell: sticky top menu, light blue theme, honest status', () =
   ok(/@media \(max-width: 560px\)[\s\S]*?\.top-link \{ min-height: 42px;/.test(css),
      'mobile top-menu links keep a usable touch target while staying compact');
   ok(html.includes('Contracts deployed live on BSC testnet') && html.includes('Demo complete') && html.includes('Submitted to BNB Privacy Hackathon'), 'live deployment + submitted status visible in header dropdown');
-  ok(html.includes('id="status-toggle"') && html.includes('aria-haspopup="true"') &&
+  ok(html.includes('id="status-toggle"') && html.includes('aria-haspopup="menu"') &&
      html.includes('aria-expanded="false"') && html.includes('aria-controls="status-dropdown"') &&
      html.includes('id="status-dropdown"') && html.includes('role="menu"'),
      'status dropdown toggle is compact and aria-wired');
@@ -243,15 +243,15 @@ check('multi-view shell: sticky top menu, light blue theme, honest status', () =
      'status dropdown opens/closes, outside-click and Escape close, keyboard navigable');
   ok(css.includes('.status-dropdown') && css.includes('calc(100vw - 2rem)'),
      'status dropdown panel is styled and mobile-width bounded');
-  ok(!/not submitted/i.test(html), 'no stale not-submitted copy in dashboard');
+  ok(!/not submitted|submitted yet/i.test(html), 'no stale not-submitted copy in dashboard');
   ok(html.includes('class="nav-primary"') && html.includes('class="evidence-menu nav-evidence"') && html.includes('id="evidence-toggle"') && html.includes('>Evidence <span'), 'primary 3-pill nav + Evidence dropdown');
   ok(html.indexOf('data-nav="overview"') < html.indexOf('data-nav="simulate"') && html.indexOf('data-nav="simulate"') < html.indexOf('data-nav="sniper"') && html.indexOf('data-nav="sniper"') < html.indexOf('class="evidence-menu nav-evidence"'), 'primary nav order Overview/Simulate/Sniper before Evidence');
   ok(html.includes('Run the simulation') && html.includes('cta-large') && html.includes('Bid in private.'), 'short headline + one large primary CTA');
   ok(html.includes('summary-rail') && html.includes('id="sum-clearing"') && html.includes('id="sum-allocation"') && html.includes('id="sum-refund"') && html.includes('id="sum-cost"') && html.includes('id="sum-progress-bar"') && html.includes('id="sum-ticket-state"') && html.includes('id="sum-footer-bid"'), 'simulate summary rail matches mockup rows/progress/ticket/footer');
-  ok(html.includes('data-bid-chip="500"') && html.includes('data-bid-chip="2000"') && html.includes('id="in-maxprice-slider"') && html.includes('Recommended') && html.includes('Reserve 3'), 'bid chips, max-price slider with reserve marker, Recommended badge');
+  ok(html.includes('data-bid-chip="500"') && html.includes('data-bid-chip="2000"') && html.includes('id="in-maxprice-slider"') && !html.includes('Recommended') && html.includes('Reserve 3'), 'bid chips and max-price slider with reserve marker, no Recommended label');
   ok(html.includes('class="page-hero simulate-hero"') && html.includes('SEALED-BID FAIR LAUNCH') && html.includes('class="launch-info"') && html.includes('SEAL Token Launch') && html.includes('Demo complete') && html.includes('Submitted'),
      'simulate hero + honest launch info matches mockup structure');
-  ok(html.includes('class="card bid-card"') && html.includes('Seal your bid') && html.includes('Test mode') && html.includes('Commit sealed bid') && html.includes('Position summary') && html.includes('Simulated'),
+  ok(html.includes('class="card bid-card"') && html.includes('Seal your bid') && html.includes('Local simulation') && html.includes('Live evidence') && !html.includes('Test mode') && !html.includes('>Simulated<') && html.includes('Estimate from your current inputs') && !/Live (simulation )?estimate/.test(html) && html.includes('Commit sealed bid') && html.includes('Position summary'),
      'two large mockup cards: seal form + position summary');
   ok((html.match(/class="proof-strip"/g) || []).length >= 2 && html.includes('Fairness proof') && html.includes('LP burned') && html.includes('View evidence'),
      'proof strip present on overview and simulate');
@@ -416,6 +416,19 @@ check('dual-quote demo facts consistent across dashboard + docs', () => {
   ok(/rebasing/i.test(html + docs) && /blacklist/i.test(html + docs) &&
      /not supported/i.test(html + docs),
      'rebasing/paused/blacklist quote tokens declared unsupported');
+  ok(!/not submitted|submitted yet/i.test(docs), 'no stale not-submitted copy in active docs');
+  ok((html.match(/target="_blank"/g) || []).length >= 20 &&
+     ![...html.matchAll(/<a href="https:\/\/[^"]+"([^>]*)>/g)].some((m) => !m[1].includes('target="_blank"') || !m[1].includes('rel="noopener noreferrer"')),
+     'every external link opens safely in a new tab');
+  ok(html.includes('Content-Security-Policy') && html.includes("connect-src 'none'") && !html.includes('onsubmit='),
+     'CSP blocks network/object/form exfiltration and no inline submit handler remains');
+  ok(html.includes('id="commit-error"') && html.includes('role="alert"') && html.includes('id="input-warning"') &&
+     js.includes('function parseBidInput') && js.includes('thousands commas correctly') &&
+     js.includes('address duplicates a simulated participant') && js.includes('zero address') &&
+     js.includes('max price is below the 3 test USD reserve') && js.includes("error.textContent = 'Cannot commit: '"),
+     'edge inputs rejected/warned visibly instead of silently misread');
+  ok(/function reset\(\) \{[\s\S]*?\$\('in-bid'\)\.value = '1,500';[\s\S]*?\$\('in-include-d'\)\.checked = true;/.test(js),
+     'Reset restores valid default inputs');
   ok(js.includes("' test USD'") && !js.includes("' BNB'"),
      'simulation amounts are labelled test USD, never BNB');
   ok(html.includes('value="1,500"') && html.includes('Bid amount') && html.includes('Simulate your sealed bid') && html.includes('test USD'),

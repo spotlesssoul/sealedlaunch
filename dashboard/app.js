@@ -398,7 +398,7 @@ if (typeof document !== 'undefined') {
         setup: 'After commit', committed: 'Open now', revealed: 'Closed', cleared: 'Settled',
       }[phase];
       $('sum-note').textContent = phase === 'cleared'
-        ? 'Final settled simulation values.' : 'Live simulation estimate from your current inputs.';
+        ? 'Final settled simulation values.' : 'Estimate from your current inputs.';
       document.querySelectorAll('[data-bid-chip]').forEach((el) => {
         el.classList.toggle('active', $('in-bid').value.replace(/,/g, '').trim() === el.dataset.bidChip);
       });
@@ -426,9 +426,15 @@ if (typeof document !== 'undefined') {
       $('preview-hash').textContent =
         commitmentHash(you.bid, you.maxPrice, you.salt, you.address);
       $('preview-error').textContent = '';
+      const warning = $('input-warning');
+      if (you.maxPrice < PARAMS.reserve) {
+        warning.textContent = 'Warning: max price is below the 3 test USD reserve, so this bid would receive zero allocation if revealed.';
+        warning.hidden = false;
+      } else warning.hidden = true;
     } catch (e) {
       $('preview-hash').textContent = '—';
       $('preview-error').textContent = e.message;
+      $('input-warning').hidden = true;
     }
     updateSummary();
   }
@@ -441,6 +447,8 @@ if (typeof document !== 'undefined') {
       const cur = order.indexOf(phase);
       el.classList.toggle('done', i < cur);
       el.classList.toggle('active', i === cur);
+      if (i === cur) el.setAttribute('aria-current', 'step');
+      else el.removeAttribute('aria-current');
     });
     $('btn-commit').disabled = phase !== 'setup';
     $('btn-reveal').disabled = phase !== 'committed';
@@ -466,12 +474,25 @@ if (typeof document !== 'undefined') {
     if (phase !== 'cleared') updateSummary();
   }
 
+  function parseBidInput(text) {
+    const t = String(text).trim();
+    if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(t)) {
+      throw new Error('bid must be a plain decimal or use thousands commas correctly (for example 1,500 or 1500.5)');
+    }
+    return parseUnits(t.replace(/,/g, ''));
+  }
   function readYourBid() {
-    const bid = parseUnits($('in-bid').value.replace(/,/g, ''));
-    const maxPrice = parseUnits($('in-maxprice').value);
+    const bid = parseBidInput($('in-bid').value);
+    let maxPrice;
+    try { maxPrice = parseUnits($('in-maxprice').value); }
+    catch { throw new Error('max price must be a plain non-negative decimal (for example 6 or 4.5)'); }
     const address = $('in-address').value.trim().toLowerCase();
     const salt = $('in-salt').value.trim().toLowerCase();
     if (!/^0x[0-9a-f]{40}$/.test(address)) throw new Error('address must be 0x + 40 hex chars');
+    if (address === '0x0000000000000000000000000000000000000000') throw new Error('address must not be the zero address');
+    if (PRESETS.some((preset) => preset.address === address)) {
+      throw new Error('address duplicates a simulated participant; the contract allows one commit per address');
+    }
     if (!/^0x[0-9a-f]{64}$/.test(salt)) throw new Error('salt must be 0x + 64 hex chars');
     if (bid === 0n || maxPrice === 0n) throw new Error('bid and max price must be > 0 (contract reverts BadReveal)');
     if (bid > MAX_BID) throw new Error('bid exceeds 100x ticket bound (max ' + formatUnits(MAX_BID) + ' test USD; contract reverts BidExceedsTicketBound)');
@@ -514,13 +535,19 @@ if (typeof document !== 'undefined') {
       $('preview-hash').textContent = participants[0].commitment;
       $('preview-error').textContent = '';
       $('commitment-box').hidden = false;
+      $('commit-error').hidden = true;
       $('attack-result').hidden = true;
       $('attack-result').innerHTML = '';
       logLine(`commit() × ${participants.length} — each paid the fixed ${QUOTE(PARAMS.ticket)} ticket; only hashes are on-chain.`, 'ok');
       logLine('Observer view: addresses + participation visible; bid size and max price are NOT in the transaction (the amount paid at commit is the fixed ticket in both quote modes).');
       renderChainView();
       setPhase('committed');
-    } catch (e) { logLine('Commit rejected locally: ' + e.message, 'err'); }
+    } catch (e) {
+      const error = $('commit-error');
+      error.textContent = 'Cannot commit: ' + e.message;
+      error.hidden = false;
+      logLine('Commit rejected locally: ' + e.message, 'err');
+    }
   }
 
   function tryReveal(p, bid, maxPrice, salt, paid) {
@@ -804,6 +831,14 @@ if (typeof document !== 'undefined') {
 
   function reset() {
     participants = [];
+    $('in-bid').value = '1,500';
+    $('in-maxprice').value = '6';
+    $('in-maxprice-slider').value = '6';
+    $('in-address').value = '0x0000000000000000000000000000000000001001';
+    $('in-salt').value = randomSalt();
+    $('in-include-d').checked = true;
+    $('commit-error').hidden = true;
+    $('input-warning').hidden = true;
     $('commitment-box').hidden = true;
     $('attack-result').hidden = true;
     $('attack-result').innerHTML = '';
@@ -891,8 +926,12 @@ if (typeof document !== 'undefined') {
     // Live commitment preview as the bid is edited (before committing).
     // Regenerate uses the same updater above; after Commit the inputs
     // are disabled and updateCommitmentPreview pins the stored hash.
+    $('bid-form').addEventListener('submit', (event) => event.preventDefault());
     ['in-bid', 'in-maxprice', 'in-address', 'in-salt'].forEach((id) =>
-      $(id).addEventListener('input', updateCommitmentPreview));
+      $(id).addEventListener('input', () => {
+        $('commit-error').hidden = true;
+        updateCommitmentPreview();
+      }));
     $('in-maxprice').addEventListener('input', () => {
       const v = Number($('in-maxprice').value);
       if (Number.isFinite(v)) $('in-maxprice-slider').value = String(Math.min(12, Math.max(3, v)));
