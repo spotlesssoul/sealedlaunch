@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SealedLaunch — sealed-bid fair launch for Flap · spotlesssoul</title>
 <meta name="description" content="Commit–reveal uniform-price auction as a Flap Pool Launch Launcher, dual-quote (native BNB or an enabled 18-decimal ERC20). Bid size and max price are private during commit; addresses are visible; bids open at reveal. Not anonymous participation. Live BSC-testnet demo complete in Flap test USD; interactive local simulation, no install.">
-<meta name="theme-color" content="#0b0e11">
+<meta name="theme-color" content="#eef3f9">
 <link rel="stylesheet" href="styles.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%230b0e11'/%3E%3Cpath d='M50 8 84 20v27c0 22-14 36-34 44C30 83 16 69 16 47V20Z' fill='%23f0b90b'/%3E%3Crect x='34' y='45' width='32' height='24' rx='5' fill='%230b0e11'/%3E%3Cpath d='M41 45v-7a9 9 0 0 1 18 0v7' fill='none' stroke='%230b0e11' stroke-width='6'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%23eef3f9'/%3E%3Cpath d='M50 8 84 20v27c0 22-14 36-34 44C30 83 16 69 16 47V20Z' fill='%232456d6'/%3E%3Crect x='34' y='45' width='32' height='24' rx='5' fill='%23eef3f9'/%3E%3Cpath d='M41 45v-7a9 9 0 0 1 18 0v7' fill='none' stroke='%23ffffff' stroke-width='6'/%3E%3C/svg%3E">
 </head>
 <body>
 <div class="app-shell">
@@ -15,10 +15,26 @@
     <div class="top-menu-inner">
       <div class="top-menu-row">
         <a class="brand" href="#/overview" aria-label="SealedLaunch overview">
-          <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 88 18v30c0 24-16 40-38 48C28 88 12 72 12 48V18Z" fill="currentColor"/><rect x="32" y="44" width="36" height="26" rx="5" fill="#0b0e11"/><path d="M40 44v-8a10 10 0 0 1 20 0v8" fill="none" stroke="#0b0e11" stroke-width="6"/></svg>
+          <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 88 18v30c0 24-16 40-38 48C28 88 12 72 12 48V18Z" fill="currentColor"/><rect x="32" y="44" width="36" height="26" rx="5" fill="#ffffff"/><path d="M40 44v-8a10 10 0 0 1 20 0v8" fill="none" stroke="#ffffff" stroke-width="6"/></svg>
           <span class="brand-text"><strong>SealedLaunch</strong><small>BNB Privacy Hackathon · Flap track · by spotlesssoul</small></span>
         </a>
-        <p class="top-status"><span class="status-dot" aria-hidden="true"></span><span><strong>Contracts deployed live on BSC testnet</strong> · demo complete · submitted · test USD quote (tBNB = gas only)</span></p>
+        <div class="status-menu">
+          <button type="button" class="status-toggle" id="status-toggle" aria-haspopup="true" aria-expanded="false" aria-controls="status-dropdown">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>Contracts deployed live on BSC testnet</span>
+            <svg class="status-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="status-dropdown" id="status-dropdown" role="menu" aria-label="Deployment status and evidence links" hidden>
+            <a role="menuitem" href="#/flap">Demo complete <span aria-hidden="true">›</span></a>
+            <a role="menuitem" href="https://www.hackquest.io/projects/SealedLaunch-PcElWh" target="_blank" rel="noopener noreferrer">Submitted to BNB Privacy Hackathon <span aria-hidden="true">↗</span></a>
+            <a role="menuitem" href="#/mechanism">Quote test USD <span aria-hidden="true">›</span></a>
+            <a role="menuitem" href="#/status">tBNB gas only <span aria-hidden="true">›</span></a>
+            <a role="menuitem" href="https://testnet.bscscan.com/address/0xFF9EB3280590c9EA5e90405838Aa7F2c82769176" target="_blank" rel="noopener noreferrer">Launcher 0xFF9E…9176 <span aria-hidden="true">↗</span></a>
+            <a role="menuitem" href="https://testnet.bscscan.com/address/0xb50124B87c5C8B5475F22895670E8bEE962F7777" target="_blank" rel="noopener noreferrer">Token SEAL <span aria-hidden="true">↗</span></a>
+            <a role="menuitem" href="https://testnet.bscscan.com/address/0x2f89AE665509D3773fce614345501e3a83F1E942" target="_blank" rel="noopener noreferrer">Pool <span aria-hidden="true">↗</span></a>
+            <a role="menuitem" href="https://testnet.bscscan.com/tx/0x25bb77124791256cb0a7bdb89bc7b2aa17a61319dcfac8dcbd8034d8d350acaf" target="_blank" rel="noopener noreferrer">Launch transaction <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
       </div>
       <nav class="top-nav" aria-label="Dashboard views">
         <div class="nav-primary" aria-label="Primary">

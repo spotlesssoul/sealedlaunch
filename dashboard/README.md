@@ -5,9 +5,11 @@ zero network calls, works offline from `file://` or any static host.
 Published at https://sealedlaunch.vercel.app (Vercel root directory:
 `dashboard`).
 
-Visual identity uses the BNB Chain yellow/black palette (`#F0B90B` on
-`#0B0E11` / `#181A20`) with white/neutral text and black text on yellow
-controls. Multi-view app shell: a sticky top menu switches between seven views —
+Visual identity uses a light blue-gray palette (`#EEF3F9` background,
+white cards, navy `#0B2447` text) with royal-blue `#2456D6` controls
+(white text) and cyan `#0E7490` proof accents. A functional status
+dropdown in the topbar links to the Flap Launch, Mechanism, and
+Status & Limits views plus the HackQuest project and BscScan evidence. Multi-view app shell: a sticky top menu switches between seven views —
 Overview, Simulate, Mechanism, Privacy, Sniper Test, Flap Launch, and
 Status & Limits. Hash routes (`#/overview`, `#/simulate`, …) are
 deep-linkable, browser back/forward works, only the active view is

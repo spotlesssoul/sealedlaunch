@@ -178,7 +178,7 @@ check('hash routing: seven views, deep links, legacy aliases, fallback', () => {
   eq(routeFromHash('#/does-not-exist'), 'overview', 'unknown route fallback');
 });
 
-check('multi-view shell: sticky top menu, BNB theme, honest status', () => {
+check('multi-view shell: sticky top menu, light blue theme, honest status', () => {
   const here = dirname(fileURLToPath(import.meta.url));
   const html = readFileSync(join(here, 'index.html'), 'utf8');
   const css = readFileSync(join(here, 'styles.css'), 'utf8');
@@ -193,18 +193,21 @@ check('multi-view shell: sticky top menu, BNB theme, honest status', () => {
   ok(!/data-view="overview"[^>]*hidden/.test(html), 'overview visible by default');
   ok(css.includes('.view[hidden]'), 'hidden views are display:none');
   ok(css.includes('.top-link.active'), 'active top-menu state styled');
-  ok(css.includes('--accent: #f0b90b') && css.includes('--bg: #0b0e11') &&
-     css.includes('--surface: #181a20'),
-     'BNB Chain yellow/black palette is the dashboard identity');
+  ok(css.includes('--accent: #2456d6') && css.includes('--bg: #eef3f9') &&
+     css.includes('--surface: #ffffff') && css.includes('--text: #0b2447') &&
+     css.includes('--cyan: #0e7490'),
+     'light blue-gray + royal blue palette is the dashboard identity');
+  ok(!/#f0b90b|#0b0e11|240,\s*185,\s*11/i.test(css + html),
+     'old dark yellow/black identity colors are removed');
   ok(!/#2dd4bf|#0e7a6d|45,\s*212,\s*191/i.test(css + html),
      'old teal identity colors are removed');
   ok(/\.top-link\.active\s*\{[^}]*color:\s*var\(--on-accent\);[^}]*background:\s*var\(--accent\);/s.test(css),
-     'active menu uses black text on BNB yellow');
+     'active menu uses white text on royal blue');
   ok(/\.button\.primary\s*\{[^}]*background:\s*var\(--accent\);[^}]*color:\s*var\(--on-accent\);/s.test(css),
-     'primary buttons use black text on BNB yellow');
-  ok(html.includes('name="theme-color" content="#0b0e11"') &&
+     'primary buttons use white text on royal blue');
+  ok(html.includes('name="theme-color" content="#eef3f9"') &&
      html.includes('BNB Privacy Hackathon · Flap track · by spotlesssoul'),
-     'browser theme and header carry BNB project context');
+     'browser theme is light blue-gray and header carries BNB project context');
   ok(html.includes('class="top-menu"') && html.includes('class="top-nav"'),
      'navigation is a top menu, not a sidebar');
   ok(!html.includes('sidebar') && !css.includes('.sidebar'),
@@ -217,7 +220,29 @@ check('multi-view shell: sticky top menu, BNB theme, honest status', () => {
      'desktop top menu is compact and proportional, not banner-sized');
   ok(/@media \(max-width: 560px\)[\s\S]*?\.top-link \{ min-height: 42px;/.test(css),
      'mobile top-menu links keep a usable touch target while staying compact');
-  ok(html.includes('Contracts deployed live on BSC testnet') && html.includes('demo complete') && html.includes('submitted'), 'live deployment + submitted status visible in header');
+  ok(html.includes('Contracts deployed live on BSC testnet') && html.includes('Demo complete') && html.includes('Submitted to BNB Privacy Hackathon'), 'live deployment + submitted status visible in header dropdown');
+  ok(html.includes('id="status-toggle"') && html.includes('aria-haspopup="true"') &&
+     html.includes('aria-expanded="false"') && html.includes('aria-controls="status-dropdown"') &&
+     html.includes('id="status-dropdown"') && html.includes('role="menu"'),
+     'status dropdown toggle is compact and aria-wired');
+  for (const href of ['href="#/flap"', 'href="https://www.hackquest.io/projects/SealedLaunch-PcElWh"',
+                      'href="#/mechanism"', 'href="#/status"',
+                      'https://testnet.bscscan.com/address/0xFF9EB3280590c9EA5e90405838Aa7F2c82769176',
+                      'https://testnet.bscscan.com/address/0xb50124B87c5C8B5475F22895670E8bEE962F7777',
+                      'https://testnet.bscscan.com/address/0x2f89AE665509D3773fce614345501e3a83F1E942',
+                      'https://testnet.bscscan.com/tx/0x25bb77124791256cb0a7bdb89bc7b2aa17a61319dcfac8dcbd8034d8d350acaf']) {
+    ok(html.includes(href), 'status dropdown functional link ' + href);
+  }
+  ok(html.includes('Launcher 0xFF9E…9176') && html.includes('Token SEAL') &&
+     html.includes('>Pool ') && html.includes('Launch transaction') &&
+     html.includes('Quote test USD') && html.includes('tBNB gas only'),
+     'all eight status dropdown rows are present');
+  ok(js.includes('initStatusDropdown') && js.includes("setAttribute('aria-expanded'") &&
+     js.includes("event.key === 'Escape'") && js.includes("closest('.status-menu')") &&
+     js.includes("event.key === 'ArrowDown'"),
+     'status dropdown opens/closes, outside-click and Escape close, keyboard navigable');
+  ok(css.includes('.status-dropdown') && css.includes('calc(100vw - 2rem)'),
+     'status dropdown panel is styled and mobile-width bounded');
   ok(!/not submitted/i.test(html), 'no stale not-submitted copy in dashboard');
   ok(html.includes('class="nav-primary"') && html.includes('class="nav-evidence"') && html.includes('>Evidence</span>'), 'primary 3-pill nav + Evidence secondary group');
   ok(html.indexOf('data-nav="overview"') < html.indexOf('data-nav="simulate"') && html.indexOf('data-nav="simulate"') < html.indexOf('data-nav="sniper"') && html.indexOf('data-nav="sniper"') < html.indexOf('class="nav-evidence"'), 'primary nav order Overview/Simulate/Sniper before Evidence');

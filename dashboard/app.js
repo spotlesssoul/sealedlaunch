@@ -685,7 +685,60 @@ if (typeof document !== 'undefined') {
     logLine('Simulation reset. Bid inputs unlocked — edit your sealed bid, then commit.');
   }
 
+  function initStatusDropdown() {
+    const toggle = $('status-toggle');
+    const menu = $('status-dropdown');
+    if (!toggle || !menu) return;
+    const links = Array.from(menu.querySelectorAll('a'));
+    const setOpen = (open) => {
+      menu.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+    };
+    const isOpen = () => toggle.getAttribute('aria-expanded') === 'true';
+    toggle.addEventListener('click', () => setOpen(!isOpen()));
+    toggle.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        setOpen(true);
+        if (links[0]) links[0].focus();
+      } else if (event.key === 'Escape' && isOpen()) {
+        setOpen(false);
+      }
+    });
+    menu.addEventListener('keydown', (event) => {
+      const index = links.indexOf(document.activeElement);
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setOpen(false);
+        toggle.focus();
+      } else if (event.key === 'ArrowDown' && index >= 0) {
+        event.preventDefault();
+        links[(index + 1) % links.length].focus();
+      } else if (event.key === 'ArrowUp' && index >= 0) {
+        event.preventDefault();
+        links[(index - 1 + links.length) % links.length].focus();
+      } else if (event.key === 'Home') {
+        event.preventDefault();
+        if (links[0]) links[0].focus();
+      } else if (event.key === 'End') {
+        event.preventDefault();
+        if (links.length) links[links.length - 1].focus();
+      }
+    });
+    links.forEach((link) => link.addEventListener('click', () => setOpen(false)));
+    document.addEventListener('click', (event) => {
+      if (isOpen() && !event.target.closest('.status-menu')) setOpen(false);
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && isOpen()) {
+        setOpen(false);
+        toggle.focus();
+      }
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
+    initStatusDropdown();
     applyRoute();
     window.addEventListener('hashchange', () => applyRoute({ focusHeading: true }));
     $('in-salt').value = randomSalt();
