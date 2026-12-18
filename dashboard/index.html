@@ -411,7 +411,25 @@
       <div><strong>Ticket-bound</strong><span>abort has a cost</span></div>
       <div class="proof-action"><a href="#/simulate">Run simulation ›</a><span>Seal a bid first</span></div>
     </div>
-    <div id="sniper-results" class="attack-grid" aria-live="polite">
+    <div id="sniper-progress" class="sniper-progress" hidden>
+      <div class="sniper-progress-head">
+        <p id="sniper-status" class="sniper-status" role="status" aria-live="polite" aria-atomic="true">Ready to run 6 attacks.</p>
+        <span id="sniper-count" class="sniper-count" aria-hidden="true">0/6</span>
+      </div>
+      <div id="sniper-progressbar" class="sniper-progressbar" role="progressbar" aria-label="Sniper attacks completed" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0">
+        <span id="sniper-progress-fill"></span>
+      </div>
+      <ol id="sniper-stepper" class="sniper-stepper" aria-label="Attack progress">
+        <li data-sniper-step="1"><span>1</span><small>Late commit</small></li>
+        <li data-sniper-step="2"><span>2</span><small>Copycat</small></li>
+        <li data-sniper-step="3"><span>3</span><small>Reordering</small></li>
+        <li data-sniper-step="4"><span>4</span><small>Unfunded</small></li>
+        <li data-sniper-step="5"><span>5</span><small>Replay</small></li>
+        <li data-sniper-step="6"><span>6</span><small>Abort</small></li>
+      </ol>
+    </div>
+    <div id="sniper-summary" class="sniper-summary" hidden></div>
+    <div id="sniper-results" class="attack-grid">
       <p class="muted">Not run yet.</p>
     </div>
   </section>

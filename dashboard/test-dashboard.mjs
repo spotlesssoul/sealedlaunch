@@ -270,6 +270,22 @@ check('multi-view shell: sticky top menu, light blue theme, honest status', () =
      'active menu is scrolled into view inside the mobile top nav');
   ok(css.includes('.attack-grid > *') && css.includes('min-width: 0; overflow-wrap: anywhere;'),
      'attack cards cannot force mobile page overflow');
+  ok(html.includes('id="sniper-progress"') && html.includes('id="sniper-status"') &&
+     html.includes('aria-live="polite"') && html.includes('id="sniper-progressbar"') &&
+     html.includes('role="progressbar"') && html.includes('id="sniper-stepper"') &&
+     (html.match(/data-sniper-step=/g) || []).length === 6 && html.includes('id="sniper-summary"'),
+     'sniper progress panel has live status, progressbar, six-step stepper, and final summary');
+  ok(js.includes('async function doSniper()') && js.includes('if (sniperRunning) return;') &&
+     js.includes('button.disabled = true') && js.includes('Running attack ${i + 1}/6') &&
+     js.includes("card.className = 'attack is-checking'") && js.includes('CHECKING…') &&
+     js.includes('await wait(attackDelayMs)') && js.includes("card.className = 'attack is-complete'") &&
+     js.includes("button.textContent = 'Run again'") && js.includes('Sniper test complete:'),
+     'sniper attacks run sequentially with checking cards, verdicts, summary, and Run again');
+  ok(js.includes("window.matchMedia('(prefers-reduced-motion: reduce)')") &&
+     js.includes('const attackDelayMs = reducedMotion ? 700 : 850;') &&
+     css.includes('@media (prefers-reduced-motion: reduce)') &&
+     css.includes('.attack.is-checking .badge::before, .attack.is-complete { animation: none; }'),
+     'sniper sequence remains readable with reduced-motion animation minimized');
   ok(html.includes('class="privacy-table"') && css.includes('table.privacy-table { min-width: 0;'),
      'privacy table fits mobile without clipped columns');
   ok(html.includes('Dashboard published; contracts deployed live on BSC testnet; project submitted'),
@@ -285,7 +301,8 @@ check('simulation controls survive view switching (single DOM, no reload)', () =
   const js = readFileSync(join(here, 'app.js'), 'utf8');
   for (const id of ['btn-commit', 'btn-reveal', 'btn-clear', 'btn-reset',
                     'btn-tamper', 'btn-underfund', 'btn-sniper', 'chain-body',
-                    'txlog', 'results-box', 'sniper-results']) {
+                    'txlog', 'results-box', 'sniper-results', 'sniper-progress',
+                    'sniper-status', 'sniper-progressbar', 'sniper-stepper', 'sniper-summary']) {
     eq((html.match(new RegExp(`id="${id}"`, 'g')) || []).length, 1, 'unique #' + id);
   }
   ok(js.includes("window.addEventListener('hashchange'"), 'back/forward via hashchange');

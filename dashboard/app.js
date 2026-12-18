@@ -609,10 +609,16 @@ if (typeof document !== 'undefined') {
     updateSummary(result);
   }
 
-  function doSniper() {
+  let sniperRunning = false;
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  async function doSniper() {
+    if (sniperRunning) return;
     const out = [];
     let you;
     try { you = readYourBid(); } catch (e) {
+      $('sniper-progress').hidden = true;
+      $('sniper-summary').hidden = true;
       $('sniper-results').innerHTML = `<p class="warn-text">Fix your bid inputs first: ${esc(e.message)}</p>`;
       return;
     }
@@ -687,12 +693,89 @@ if (typeof document !== 'undefined') {
         'forfeited ticket goes into proceeds.',
     });
 
-    $('sniper-results').innerHTML = out.map((a) => `
-      <article class="attack">
-        <header><h4>${esc(a.title)}</h4><span class="badge ok">${esc(a.verdict)}</span></header>
-        <p>${a.body}</p>
-      </article>`).join('');
-    logLine('Sniper simulation run: late commit, copycat reveal, reordering, unfunded whale, cross-auction replay — rejected or without effect; last-revealer abort bounded by the 100x ticket cap.', 'ok');
+    const button = $('btn-sniper');
+    const progress = $('sniper-progress');
+    const status = $('sniper-status');
+    const count = $('sniper-count');
+    const progressbar = $('sniper-progressbar');
+    const progressFill = $('sniper-progress-fill');
+    const summary = $('sniper-summary');
+    const results = $('sniper-results');
+    const steps = Array.from(document.querySelectorAll('[data-sniper-step]'));
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const attackDelayMs = reducedMotion ? 700 : 850;
+
+    sniperRunning = true;
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    progress.hidden = false;
+    summary.hidden = true;
+    summary.innerHTML = '';
+    results.innerHTML = '';
+    steps.forEach((step, i) => {
+      step.classList.remove('is-active', 'is-done');
+      step.removeAttribute('aria-current');
+      step.querySelector('span').textContent = String(i + 1);
+    });
+    progressbar.setAttribute('aria-valuenow', '0');
+    progressFill.style.width = '0%';
+    count.textContent = '0/6';
+
+    try {
+      for (let i = 0; i < out.length; i += 1) {
+        const attack = out[i];
+        const step = steps[i];
+        button.textContent = `Running attack ${i + 1}/6…`;
+        status.textContent = `Running attack ${i + 1} of 6: ${attack.title.replace(/^\d+\s*·\s*/, '')}. Checking…`;
+        if (step) {
+          step.classList.add('is-active');
+          step.setAttribute('aria-current', 'step');
+        }
+
+        const card = document.createElement('article');
+        card.className = 'attack is-checking';
+        card.dataset.sniperAttack = String(i + 1);
+        card.innerHTML = `
+          <header><h4>${esc(attack.title)}</h4><span class="badge">CHECKING…</span></header>
+          <p>Running this attack against the local model…</p>`;
+        results.appendChild(card);
+
+        await wait(attackDelayMs);
+
+        card.className = 'attack is-complete';
+        card.innerHTML = `
+          <header><h4>${esc(attack.title)}</h4><span class="badge ok">${esc(attack.verdict)}</span></header>
+          <p>${attack.body}</p>`;
+        if (step) {
+          step.classList.remove('is-active');
+          step.classList.add('is-done');
+          step.removeAttribute('aria-current');
+          step.querySelector('span').textContent = '✓';
+        }
+        const completed = i + 1;
+        progressbar.setAttribute('aria-valuenow', String(completed));
+        progressFill.style.width = `${(completed / out.length) * 100}%`;
+        count.textContent = `${completed}/6`;
+        status.textContent = completed < out.length
+          ? `Attack ${completed} of 6 complete: ${attack.verdict}.`
+          : `All 6 attacks complete. Final verdicts are shown below.`;
+      }
+
+      const rejected = out.filter((a) => a.verdict.startsWith('REJECTED')).length;
+      const noEffect = out.filter((a) => a.verdict.startsWith('NO EFFECT')).length;
+      const bounded = out.filter((a) => a.verdict.startsWith('BOUNDED')).length;
+      summary.innerHTML = `<strong>Sniper test complete:</strong> ${rejected} rejected, ${noEffect} with no effect, and ${bounded} explicitly bounded. No tested path extracts a price or allocation advantage.`;
+      summary.hidden = false;
+      logLine('Sniper simulation run: late commit, copycat reveal, reordering, unfunded whale, cross-auction replay — rejected or without effect; last-revealer abort bounded by the 100x ticket cap.', 'ok');
+    } finally {
+      steps.forEach((step, i) => {
+        step.querySelector('span').textContent = step.classList.contains('is-done') ? '✓' : String(i + 1);
+      });
+      sniperRunning = false;
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+      button.textContent = 'Run again';
+    }
   }
 
   function reset() {
