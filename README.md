@@ -94,9 +94,11 @@ Accounting invariant after finalize:
   present at `0x000042108465206185A077Edc3F3fd2b49060000`,
   `SALT_LOCK_FEE() = 0.005 BNB`, `featureFlags() = 0` (creation not
   paused), `launcherFactoryMultiplier(0x0) = (false, 10000)`.
-- **Blocker for live testnet deploy:** no funded BSC-testnet deployer is
-  available to this workspace/agent. Deploy needs a funded testnet
-  deployer (3.75 tBNB; options in `deployments/FUNDING-OPTIONS.md`).
+- **Blocker for live testnet deploy:** as of 2026-12-18, deploy still
+  needs about 3.75 tBNB and an allocation request has been sent to the
+  official BNB Hack group (options in `deployments/FUNDING-OPTIONS.md`).
+  No static deployer balance is claimed here; verify it live before any
+  deployment attempt.
   The vanity salt is already mined (predicted token ends `0x7777`). Per Flap docs, on BSC Testnet a
   factory can be tested before being enabled; audit + enable is a
   mainnet gate.
@@ -131,7 +133,7 @@ Accounting invariant after finalize:
 ```
 node test/run-tests.mjs          # auction: 13/13
 node test/run-portal-tests.mjs   # Portal wiring vs mock: 4/4
-node dashboard/test-dashboard.mjs # dashboard logic: 13/13
+node dashboard/test-dashboard.mjs # dashboard logic: 14/14
 node test/fuzz-clearing.mjs      # fuzz: 5,000 model + 60 differential
 FORK_BLOCK=149161960 node test/run-fork-portal-tests.mjs  # real Portal fork, read-only RPC
 ```

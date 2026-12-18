@@ -185,6 +185,14 @@ form.card input[type="text"] {
   color: var(--text); font: inherit; font-size: .95rem;
 }
 form.card input[type="text"]:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+form.card input:disabled { opacity: .62; cursor: not-allowed; }
+form.card.inputs-locked label { color: var(--muted); }
+.lock-note {
+  border: 1px solid rgba(240, 185, 11, .65); border-left: 4px solid var(--accent);
+  background: rgba(240, 185, 11, .09); color: var(--body-text);
+  border-radius: 10px; padding: .75rem .9rem; margin: 0 0 1rem;
+}
+.lock-note strong { color: var(--accent); }
 .salt-row { display: flex; gap: .5rem; align-items: stretch; }
 .salt-row input { flex: 1; min-width: 0; }
 label.check { display: flex; gap: .55rem; align-items: flex-start; font-weight: 550; }

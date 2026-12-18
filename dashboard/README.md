@@ -37,7 +37,10 @@ a horizontally scrollable nav.
   project not submitted. Portal wiring verified against a mock and by
   real-Portal fork simulation (4/4 scenarios, 118 assertions, pinned
   BSC-testnet block 149161960; QA §9), but no live deployment exists
-  yet — the deployer demo still needs 3.75 tBNB.
+  yet — as of 18 Dec 2026 the deployer demo still needs about
+  3.75 tBNB and an allocation request has been sent to the official
+  BNB Hack group. The static dashboard does not read or display a live
+  deployer balance.
 
 ## Run locally
 
@@ -58,6 +61,7 @@ against `@noble/hashes` when vendored (same resolution as
 `test/run-tests.mjs`), copycat/replay hash mismatch, CSPRNG salt
 generation, the contract happy-path numbers plus a forfeited ticket,
 above-reserve clearing within the declared 0.1% tolerance, reordering
-invariance, unit parsing, hash routing, and the multi-view shell. 13/13.
+invariance, unit parsing, hash routing, the multi-view shell, and
+commitment-preview/input-lock regressions. 14/14.
 
 Identity: spotlesssoul. Simulation only — no wallet, no chain state.

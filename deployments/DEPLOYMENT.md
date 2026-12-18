@@ -2,7 +2,10 @@
 
 Status 2026-12-18: **BLOCKED_FUNDING** — nothing deployed live yet.
 Real-Portal fork test passed 4/4 at pinned block 149161960 (QA §9);
-one funding transfer unblocks the full live run.
+one funding transfer unblocks the full live run. An allocation request
+for about 3.75 tBNB was sent to the official BNB Hack group on
+2026-12-18. Verify the deployer balance live before running the script;
+this note does not assert a current balance.
 
 ## Fund this address
 
@@ -66,7 +69,7 @@ after deployment. Not done yet (nothing deployed).
 ## Tests
 
 `node test/run-tests.mjs` 13/13, `node test/run-portal-tests.mjs` 4/4,
-`node dashboard/test-dashboard.mjs` 13/13, `node test/fuzz-clearing.mjs`
+`node dashboard/test-dashboard.mjs` 14/14, `node test/fuzz-clearing.mjs`
 5,000 model + 60 differential auctions, and
 `FORK_BLOCK=149161960 node test/run-fork-portal-tests.mjs` 4/4 against
 the real Portal (read-only RPC; evidence `FORK-EVIDENCE-2026-12-18.json`).

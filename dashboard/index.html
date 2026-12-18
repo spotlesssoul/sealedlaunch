@@ -82,7 +82,7 @@
       <div><dt>Price rule</dt><dd>Uniform clearing, floored at reserve</dd></div>
       <div><dt>Oversubscription</dt><dd>Pro-rata to demand, per-address cap</dd></div>
       <div><dt>Refund</dt><dd><code>bid − payment + ticket</code>, pull-based</dd></div>
-      <div><dt>Local tests</dt><dd>Auction 13/13 · Portal wiring (mock) 4/4 · Dashboard 13/13 · Fuzz 5,000 + 60 differential</dd></div>
+      <div><dt>Local tests</dt><dd>Auction 13/13 · Portal wiring (mock) 4/4 · Dashboard 14/14 · Fuzz 5,000 + 60 differential</dd></div>
       <div><dt>Deployment</dt><dd>Dashboard published · contracts not deployed live</dd></div>
     </dl>
 
@@ -135,6 +135,10 @@
     <div class="sim-grid">
       <form class="card" id="bid-form" onsubmit="return false">
         <h3>Your sealed bid</h3>
+        <p id="bid-lock-note" class="lock-note" role="status" hidden>
+          <strong>Bid inputs locked after commit.</strong>
+          Bid size, maximum price, address, salt, and the Bidder D option now match the sealed commitment and cannot be edited until you press Reset. Reveal and finalize use these stored values.
+        </p>
         <label>Bid size (BNB)
           <input id="in-bid" type="text" inputmode="decimal" value="2" autocomplete="off">
         </label>
@@ -348,11 +352,11 @@
     <h2 id="status-heading" tabindex="-1">Status &amp; honest limitations</h2>
     <ul class="status-list">
       <li><strong>Dashboard published; contracts not deployed live; project not submitted.</strong> This dashboard is a local simulation of the contract logic, not a live auction. There is no wallet connection and nothing to sign.</li>
-      <li><strong>Verified locally:</strong> auction tests 13/13 (uniform clearing, pro-rata, refunds, underfunded-reveal revert, sniper/order invariance, copycat reveal failure, batched 200-participant finalize gas, phase/ticket guards, seeded randomized invariant run, below-minimum cancel with full refunds, expired-launch cancel, 100x-ticket abort bound, cross-auction commitment replay rejection, rejecting/reentrant refund receivers), Portal-wiring tests 4/4 against a mock Portal (including pool opening price == clearing price and tax/duration config bounds), dashboard tests 13/13, and a fuzz campaign (5,000 model auctions + 60 differential contract auctions, invariants held).</li>
+      <li><strong>Verified locally:</strong> auction tests 13/13 (uniform clearing, pro-rata, refunds, underfunded-reveal revert, sniper/order invariance, copycat reveal failure, batched 200-participant finalize gas, phase/ticket guards, seeded randomized invariant run, below-minimum cancel with full refunds, expired-launch cancel, 100x-ticket abort bound, cross-auction commitment replay rejection, rejecting/reentrant refund receivers), Portal-wiring tests 4/4 against a mock Portal (including pool opening price == clearing price and tax/duration config bounds), dashboard tests 14/14, and a fuzz campaign (5,000 model auctions + 60 differential contract auctions, invariants held).</li>
       <li><strong>Taxes are declared and bounded:</strong> buy/sell tax each ≤ 1000 bps (10%), anti-farmer ≤ 7 days, tax duration ≤ 90 days (demo: 300/500 bps, 1 day, 30 days). While taxes or the anti-farmer window apply, the effective pool price differs from the clearing price.</li>
       <li><strong>Last-revealer abort is bounded, not eliminated:</strong> revealed bids are capped at 100x the fixed ticket, so abstaining after seeing other bids forfeits at least 1% of the largest enterable position.</li>
       <li><strong>Portal evidence:</strong> mock tests cover documented wiring rules, and a read-only fork test against the real BSC-testnet Portal at pinned block 149161960 passed 4/4 scenarios with 118 assertions. That is simulation evidence, not a live deployment or live trading proof.</li>
-      <li><strong>Blocker for live testnet deploy:</strong> no funded BSC-testnet deployer is available to this workspace yet (3.75 tBNB needed, mostly the Portal creation floor; the vanity salt is already mined). On BSC Testnet a factory can be tested before being enabled; audit + enable is a mainnet gate.</li>
+      <li><strong>Blocker for live testnet deploy:</strong> as of 18 Dec 2026, the demo still needs about 3.75 tBNB, mostly for the Portal creation floor; an allocation request has been sent to the official BNB Hack group. This static dashboard does not read the deployer balance live, so it does not display a current balance. The vanity salt is already mined. On BSC Testnet a factory can be tested before being enabled; audit + enable is a mainnet gate.</li>
       <li><strong>Privacy boundary restated:</strong> bid size and max price are private only during commit; addresses are visible; bids are public at reveal; participation is not anonymous and not Sybil-proof.</li>
     </ul>
   </section>

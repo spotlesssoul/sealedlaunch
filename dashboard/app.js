@@ -319,6 +319,10 @@ if (typeof document !== 'undefined') {
 
   let phase = 'setup'; // setup -> committed -> revealed -> cleared
   let participants = [];
+  const COMMIT_INPUT_IDS = [
+    'in-bid', 'in-maxprice', 'in-address', 'in-salt', 'btn-salt',
+    'in-include-d',
+  ];
 
   function randomSalt() { return generateSalt(); }
   function logLine(text, kind = '') {
@@ -327,6 +331,32 @@ if (typeof document !== 'undefined') {
     el.textContent = text;
     $('txlog').prepend(el);
   }
+  function setBidInputsLocked(locked) {
+    COMMIT_INPUT_IDS.forEach((id) => { $(id).disabled = locked; });
+    $('bid-form').classList.toggle('inputs-locked', locked);
+    $('bid-lock-note').hidden = !locked;
+  }
+
+  function updateCommitmentPreview() {
+    // Once committed, the preview is the stored on-chain commitment. Do
+    // not recompute it from form fields: those fields are locked, and a
+    // programmatic edit must not make the display diverge from Reveal.
+    if (phase !== 'setup' && participants.length) {
+      $('preview-hash').textContent = participants[0].commitment;
+      $('preview-error').textContent = '';
+      return;
+    }
+    try {
+      const you = readYourBid();
+      $('preview-hash').textContent =
+        commitmentHash(you.bid, you.maxPrice, you.salt, you.address);
+      $('preview-error').textContent = '';
+    } catch (e) {
+      $('preview-hash').textContent = '—';
+      $('preview-error').textContent = e.message;
+    }
+  }
+
   function setPhase(next) {
     phase = next;
     const order = ['setup', 'committed', 'revealed', 'cleared'];
@@ -341,6 +371,7 @@ if (typeof document !== 'undefined') {
     $('btn-tamper').disabled = phase !== 'committed';
     $('btn-underfund').disabled = phase !== 'committed';
     $('btn-clear').disabled = phase !== 'revealed';
+    setBidInputsLocked(phase !== 'setup');
     $('phase-label').textContent = {
       setup: 'Phase 1 · Commit window open',
       committed: 'Phase 2 · Commit closed — reveal window open',
@@ -394,6 +425,8 @@ if (typeof document !== 'undefined') {
         commitment: commitmentHash(p.bid, p.maxPrice, p.salt, p.address),
       }));
       $('your-commitment').textContent = participants[0].commitment;
+      $('preview-hash').textContent = participants[0].commitment;
+      $('preview-error').textContent = '';
       $('commitment-box').hidden = false;
       logLine(`commit() × ${participants.length} — each paid the fixed ${BNB(PARAMS.ticket)} ticket; only hashes are on-chain.`, 'ok');
       logLine('Observer view: addresses + participation visible; bid size and max price are NOT in the transaction (msg.value is the fixed ticket).');
@@ -591,14 +624,19 @@ if (typeof document !== 'undefined') {
     $('txlog').innerHTML = '';
     renderChainView();
     setPhase('setup');
-    logLine('Simulation reset. Edit your sealed bid, then commit.');
+    updateCommitmentPreview();
+    logLine('Simulation reset. Bid inputs unlocked — edit your sealed bid, then commit.');
   }
 
   document.addEventListener('DOMContentLoaded', () => {
     applyRoute();
     window.addEventListener('hashchange', () => applyRoute({ focusHeading: true }));
     $('in-salt').value = randomSalt();
-    $('btn-salt').addEventListener('click', () => { $('in-salt').value = randomSalt(); });
+    $('btn-salt').addEventListener('click', () => {
+      if (phase !== 'setup') return;
+      $('in-salt').value = randomSalt();
+      updateCommitmentPreview();
+    });
     $('btn-commit').addEventListener('click', doCommit);
     $('btn-reveal').addEventListener('click', doReveal);
     $('btn-tamper').addEventListener('click', doTamper);
@@ -607,19 +645,11 @@ if (typeof document !== 'undefined') {
     $('btn-sniper').addEventListener('click', doSniper);
     $('btn-reset').addEventListener('click', reset);
     // Live commitment preview as the bid is edited (before committing).
-    const preview = () => {
-      try {
-        const you = readYourBid();
-        $('preview-hash').textContent = commitmentHash(you.bid, you.maxPrice, you.salt, you.address);
-        $('preview-error').textContent = '';
-      } catch (e) {
-        $('preview-hash').textContent = '—';
-        $('preview-error').textContent = e.message;
-      }
-    };
+    // Regenerate uses the same updater above; after Commit the inputs
+    // are disabled and updateCommitmentPreview pins the stored hash.
     ['in-bid', 'in-maxprice', 'in-address', 'in-salt'].forEach((id) =>
-      $(id).addEventListener('input', preview));
-    preview();
+      $(id).addEventListener('input', updateCommitmentPreview));
+    updateCommitmentPreview();
     renderChainView();
     setPhase('setup');
     logLine('Local simulation ready. No wallet, no network — the hash and clearing math run in your browser and mirror the contract.');

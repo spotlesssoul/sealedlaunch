@@ -1,8 +1,11 @@
 # SealedLaunch demo deployer funding — options for Gabe's decision
 
 Status 2026-12-18: **BLOCKED_FUNDING**. Nothing deployed. No purchase,
-transfer, or faucet abuse has been done or is proposed here. This note
-exists so the funding decision is Gabe's, with the numbers checked.
+transfer, or faucet abuse has been done or is proposed here. With
+Gabe's approval, an allocation request for about 3.75 tBNB was sent to
+the official BNB Hack group on 2026-12-18; no email was sent to Flap.
+Verify the deployer balance live before deployment — this note does not
+assert a current balance.
 
 ## What the 3.75 tBNB is for (BSC Testnet, chain 97)
 
@@ -50,13 +53,11 @@ honest ones.
 
 ## Options
 
-1. **Ask the organizers / Flap for a testnet allocation (recommended).**
-   One message to the BNB Privacy Hackathon organizers or the Flap
-   team: Flap-track Launcher, contracts + tests + dashboard ready,
-   demo blocked only on 3.75 tBNB for the Portal creation floor,
-   ~3.0 of it locked in the pool. Hackathon testnet grants /
-   faucet whitelisting for exactly this are a normal ask. Cost: zero.
-   Needs Gabe's approval to contact them (outside-party contact).
+1. **Ask the organizers for a testnet allocation — DONE 2026-12-18.**
+   With Gabe's approval, one message was sent to the official BNB Hack
+   group requesting about 3.75 tBNB / faucet whitelisting for the
+   Flap-track demo. No email was sent to Flap. Await the organizer
+   response and verify any received balance live before deployment.
 2. **Fork-test against the real Portal locally — DONE 2026-12-18.**
    Executed at pinned block 149161960 via read-only RPC
    `https://bsc-testnet-rpc.publicnode.com` (ethereumjs lazy-state
@@ -82,6 +83,7 @@ honest ones.
 
 ## Recommendation
 
-Option 1 (organizer/Flap testnet allocation); Option 2 is done. Do not spend real funds, do not farm
-faucets. Until funding lands, status stays: fork-verified but not
-deployed live, not submission-ready.
+Option 1 has been sent to the official BNB Hack group; Option 2 is
+done. Do not spend real funds, do not farm faucets, and do not email
+Flap without a new decision from Gabe. Until funding lands and is
+verified live, status stays: fork-verified but not deployed live.

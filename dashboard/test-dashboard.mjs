@@ -227,5 +227,60 @@ check('simulation controls survive view switching (single DOM, no reload)', () =
   ok(!js.includes('location.reload'), 'view switching never reloads state away');
 });
 
+check('commitment preview, input lock, repo link, and funding status regressions', () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const html = readFileSync(join(here, 'index.html'), 'utf8');
+  const css = readFileSync(join(here, 'styles.css'), 'utf8');
+  const js = readFileSync(join(here, 'app.js'), 'utf8');
+  const readme = readFileSync(join(here, 'README.md'), 'utf8');
+  const rootReadme = readFileSync(join(here, '..', 'README.md'), 'utf8');
+  const deployment = readFileSync(
+    join(here, '..', 'deployments', 'DEPLOYMENT.md'), 'utf8');
+  const funding = readFileSync(
+    join(here, '..', 'deployments', 'FUNDING-OPTIONS.md'), 'utf8');
+
+  ok(/btn-salt'\)\.addEventListener\('click', \(\) => \{\s*if \(phase !== 'setup'\) return;\s*\$\('in-salt'\)\.value = randomSalt\(\);\s*updateCommitmentPreview\(\);/s.test(js),
+     'Regenerate salt immediately refreshes the commitment preview');
+  ok(js.includes("const you = readYourBid();") &&
+     js.includes('commitmentHash(you.bid, you.maxPrice, you.salt, you.address)'),
+     'preview hashes the exact current bid/max/address/salt');
+  ok(js.includes("$('preview-hash').textContent = participants[0].commitment;") &&
+     js.includes("$('your-commitment').textContent = participants[0].commitment;"),
+     'preview and on-chain commitment are pinned to the same stored hash after Commit');
+  ok(js.includes("if (phase !== 'setup' && participants.length)") &&
+     js.includes("$('preview-hash').textContent = participants[0].commitment;"),
+     'post-commit preview cannot diverge from the stored commitment');
+
+  for (const id of ['in-bid', 'in-maxprice', 'in-address', 'in-salt',
+                    'btn-salt', 'in-include-d']) {
+    ok(js.includes(`'${id}'`), 'commit input is lock-managed: ' + id);
+  }
+  ok(js.includes('COMMIT_INPUT_IDS.forEach((id) => { $(id).disabled = locked; });'),
+     'all commitment-determining inputs share the lock switch');
+  ok(js.includes("setBidInputsLocked(phase !== 'setup');"),
+     'inputs lock after Commit and remain locked through finalize');
+  ok(html.includes('id="bid-lock-note"') &&
+     html.includes('Bid inputs locked after commit') &&
+     html.includes('cannot be edited until you press Reset'),
+     'locked state is explained in the UI');
+  ok(js.includes("$('bid-lock-note').hidden = !locked;") &&
+     css.includes('.lock-note') && css.includes('form.card input:disabled'),
+     'lock note and disabled inputs are visibly styled');
+  ok(/function reset\(\) \{[\s\S]*?setPhase\('setup'\);\s*updateCommitmentPreview\(\);/.test(js),
+     'Reset returns to setup, unlocks inputs, and refreshes preview');
+
+  ok(html.includes('href="https://github.com/spotlesssoul/sealedlaunch"'),
+     'footer links to the correct GitHub repository');
+  const activeDocs = [html, readme, rootReadme, deployment, funding].join('\n');
+  ok(!activeDocs.includes('sealedlaunch-flap'),
+     'wrong sealedlaunch-flap repository name is absent');
+  ok(!activeDocs.includes('0.00025'),
+     'stale 0.00025 tBNB balance claim is absent');
+  ok(html.includes('as of 18 Dec 2026') &&
+     html.includes('allocation request has been sent to the official BNB Hack group') &&
+     html.includes('does not display a current balance'),
+     'funding status is dated, accurate, and makes no static balance claim');
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
