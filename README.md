@@ -68,7 +68,7 @@ Accounting invariant after finalize:
 
 ## Status / honest limitations
 
-- **Not deployed, not published, not submitted.**
+- **Dashboard published at https://sealedlaunch.vercel.app; contracts not deployed live; project not submitted.**
 - Portal integration implemented: `contracts/SealedLaunchFlap.sol`
   (concrete Launcher) + `contracts/SealedLaunchFactory.sol` (lf-v1
   factory) against `contracts/flap/IFlapPortal.sol`, transcribed from the
