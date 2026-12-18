@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SealedLaunch — sealed-bid fair launch for Flap · spotlesssoul</title>
+<meta name="description" content="Commit–reveal uniform-price auction as a Flap Pool Launch Launcher. Bid size and max price are private during commit; addresses are visible; bids open at reveal. Not anonymous participation. Interactive local simulation, no install.">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 4 88 18v30c0 24-16 40-38 48C28 88 12 72 12 48V18Z' fill='%230e7a6d'/%3E%3Crect x='32' y='44' width='36' height='26' rx='5' fill='%23fff'/%3E%3Cpath d='M40 44v-8a10 10 0 0 1 20 0v8' fill='none' stroke='%23fff' stroke-width='6'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#top" aria-label="SealedLaunch home">
+    <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 88 18v30c0 24-16 40-38 48C28 88 12 72 12 48V18Z" fill="currentColor"/><rect x="32" y="44" width="36" height="26" rx="5" fill="#0b1220"/><path d="M40 44v-8a10 10 0 0 1 20 0v8" fill="none" stroke="#0b1220" stroke-width="6"/></svg>
+    <span>SealedLaunch</span>
+  </a>
+  <nav aria-label="Sections">
+    <a href="#simulate">Simulate</a>
+    <a href="#mechanism">Mechanism</a>
+    <a href="#privacy">Privacy, exactly</a>
+    <a href="#sniper">Sniper test</a>
+    <a href="#flap">Flap launch</a>
+    <a href="#status">Status &amp; limits</a>
+  </nav>
+  <span class="byline">by <strong>spotlesssoul</strong></span>
+</header>
+
+<main id="top">
+  <!-- ===================== HERO ===================== -->
+  <section class="hero">
+    <p class="kicker">BNB Privacy Hackathon · Flap track · Pool Launch Launcher</p>
+    <h1>A fair launch where nobody can see your bid —<br>until bidding is already closed.</h1>
+    <p class="lede">
+      SealedLaunch is a <strong>commit–reveal, uniform-price auction</strong> that runs
+      <em>before</em> any token exists. Participants seal their bid size and maximum price
+      behind a hash, reveal after commits close, and everyone who wins pays the
+      <strong>same clearing price</strong>. The proceeds then seed the Flap pool through the
+      Portal — with <strong>no creator first-buy</strong> (<code>creatorBuyQuote = 0</code>).
+    </p>
+    <div class="hero-grid">
+      <div class="hero-card">
+        <h3>Private during commit</h3>
+        <p>Bid size + maximum price. On-chain there is only
+        <code>keccak256(abi.encode(chainId, launcher, bid, maxPrice, salt, bidder))</code> and a
+        <em>fixed</em> ticket — fixed precisely so <code>msg.value</code> cannot leak the bid.</p>
+      </div>
+      <div class="hero-card">
+        <h3>Visible, honestly</h3>
+        <p>Participant addresses and the fact of participation. Bids become public at reveal.
+        This is <strong>not anonymous</strong> and <strong>not anti-Sybil</strong> — see the exact claim below.</p>
+      </div>
+      <div class="hero-card">
+        <h3>Order cannot win</h3>
+        <p>Allocation is a function of the revealed bid set only. Sniping, front-running and
+        transaction reordering cannot change anyone's allocation — try it in the simulator.</p>
+      </div>
+    </div>
+    <p class="hero-cta">
+      <a class="button primary" href="#simulate">Run the live simulation</a>
+      <a class="button" href="#sniper">Try to snipe it</a>
+      <span class="muted">No install, no wallet, no network — everything on this page runs locally in your browser.</span>
+    </p>
+    <dl class="facts">
+      <div><dt>Max participants</dt><dd>200 (bounded clearing loop)</dd></div>
+      <div><dt>Price rule</dt><dd>Uniform clearing, floored at reserve</dd></div>
+      <div><dt>Oversubscription</dt><dd>Pro-rata to demand, per-address cap</dd></div>
+      <div><dt>Refund</dt><dd><code>bid − payment + ticket</code>, pull-based</dd></div>
+      <div><dt>Local tests</dt><dd>Auction 13/13 · Portal wiring (mock) 4/4 · Dashboard 10/10 · Fuzz 5,000 + 60 differential</dd></div>
+      <div><dt>Deployment</dt><dd>Not deployed yet — see status</dd></div>
+    </dl>
+  </section>
+
+  <!-- ===================== SIMULATOR ===================== -->
+  <section id="simulate" class="panel">
+    <h2>Interactive simulation <span class="muted">(local, mirrors the contract)</span></h2>
+    <p>
+      Auction parameters: supply <strong>1,000 tokens</strong>, reserve <strong>0.001 BNB/token</strong>,
+      per-address cap <strong>400 tokens</strong>, fixed ticket <strong>0.02 BNB</strong>
+      (revealed bids are capped at 100x ticket = 2 BNB, bounding last-revealer abort).
+      You bid against Bidder B (1 BNB @ max 0.002), Bidder C (1 BNB @ max 0.001) and optionally
+      Bidder D, who commits but never reveals. The commitment hash and the clearing math are computed
+      in your browser with the same formulas as <code>SealedLaunch.sol</code> (BigInt wei arithmetic,
+      real keccak256) — nothing leaves this page.
+    </p>
+
+    <ol class="steps" aria-label="Auction phases">
+      <li class="step" data-phase="setup"><span>1</span>Commit</li>
+      <li class="step" data-phase="committed"><span>2</span>Reveal</li>
+      <li class="step" data-phase="revealed"><span>3</span>Finalize</li>
+      <li class="step" data-phase="cleared"><span>4</span>Refund &amp; launch</li>
+    </ol>
+    <p id="phase-label" class="phase-label" role="status"></p>
+
+    <div class="sim-grid">
+      <form class="card" id="bid-form" onsubmit="return false">
+        <h3>Your sealed bid</h3>
+        <label>Bid size (BNB)
+          <input id="in-bid" type="text" inputmode="decimal" value="2" autocomplete="off">
+        </label>
+        <label>Maximum price (BNB / token)
+          <input id="in-maxprice" type="text" inputmode="decimal" value="0.004" autocomplete="off">
+        </label>
+        <label>Your address (simulated — visible on-chain)
+          <input id="in-address" type="text" value="0x0000000000000000000000000000000000001001" autocomplete="off" spellcheck="false">
+        </label>
+        <label>Salt (32-byte CSPRNG, secret until reveal — generated, not typed)
+          <span class="salt-row">
+            <input id="in-salt" type="text" autocomplete="off" spellcheck="false" readonly>
+            <button type="button" id="btn-salt" class="button small">Regenerate</button>
+          </span>
+          <span class="muted small">A weak or chosen salt would make round-number bids
+          dictionary-attackable during commit, so the client only ever uses
+          <code>crypto.getRandomValues</code>. Losing the salt forfeits the ticket.</span>
+        </label>
+        <label class="check">
+          <input id="in-include-d" type="checkbox" checked>
+          Include Bidder D, who commits but never reveals (ticket forfeited)
+        </label>
+        <div class="preview">
+          <span class="muted">Commitment preview — this hash is all the chain would see:</span>
+          <code id="preview-hash" class="hash break">—</code>
+          <span id="preview-error" class="warn-text"></span>
+        </div>
+        <div class="actions">
+          <button type="button" id="btn-commit" class="button primary">1 · Commit (pay fixed 0.02 BNB ticket)</button>
+          <button type="button" id="btn-reveal" class="button primary" disabled>2 · Reveal all (pay bid in full)</button>
+          <button type="button" id="btn-clear" class="button primary" disabled>3 · Finalize clearing</button>
+          <button type="button" id="btn-reset" class="button">Reset</button>
+        </div>
+        <div class="actions">
+          <button type="button" id="btn-tamper" class="button danger" disabled>Attack: reveal a doubled bid</button>
+          <button type="button" id="btn-underfund" class="button danger" disabled>Attack: reveal paying half</button>
+        </div>
+        <div id="commitment-box" class="preview" hidden>
+          <span class="muted">Your on-chain commitment:</span>
+          <code id="your-commitment" class="hash break"></code>
+        </div>
+      </form>
+
+      <div class="card">
+        <h3>What an on-chain observer sees</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Participant</th><th>Commitment</th><th>Ticket paid</th>
+              <th>Bid</th><th>Max price</th><th>State</th>
+            </tr></thead>
+            <tbody id="chain-body"></tbody>
+          </table>
+        </div>
+        <p class="muted small">
+          During commit, every participant pays the <em>same</em> fixed ticket, so transaction
+          value reveals nothing about bid size. Addresses and participation are visible —
+          that is the honest boundary of the privacy claim.
+        </p>
+        <h3>Transaction log</h3>
+        <div id="txlog" class="txlog" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div id="results-box" class="card results" hidden>
+      <h3>Clearing result</h3>
+      <dl class="facts">
+        <div><dt>Uniform clearing price</dt><dd id="stat-clearing">—</dd></div>
+        <div><dt>Allocated</dt><dd id="stat-allocated">—</dd></div>
+        <div><dt>Proceeds to Flap pool</dt><dd id="stat-proceeds">—</dd></div>
+        <div><dt>Accounting invariant</dt><dd id="stat-invariant">—</dd></div>
+      </dl>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Participant</th><th>Bid (revealed)</th><th>Demand at clearing</th>
+            <th>Allocation</th><th>Payment</th><th>Refund (bid − payment + ticket)</th>
+          </tr></thead>
+          <tbody id="results-body"></tbody>
+        </table>
+      </div>
+      <figure>
+        <svg id="demand-chart" role="img" aria-label="Demand curve: total token demand versus price, with supply line and clearing price"></svg>
+        <figcaption class="muted small">
+          Demand at price <em>p</em> = Σ min(cap, bid / p) over bidders whose maxPrice ≥ p.
+          The clearing price is the highest price whose demand still covers supply, floored at the reserve;
+          oversubscription at that price is filled pro-rata. Everyone pays the clearing price, never their max.
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ===================== MECHANISM ===================== -->
+  <section id="mechanism" class="panel">
+    <h2>Mechanism</h2>
+    <div class="mech-grid">
+      <article class="card">
+        <h3>1 · Commit</h3>
+        <p><code>commit(bytes32)</code> with exactly the fixed ticket deposit.
+        One commit per address, at most 200 participants. Only the hash and the fixed
+        ticket are on-chain. Commits close <strong>before</strong> reveals open, so nobody
+        can bid after seeing another bid.</p>
+      </article>
+      <article class="card">
+        <h3>2 · Reveal</h3>
+        <p><code>reveal(bid, maxPrice, salt)</code> — the hash is verified against the
+        domain-separated <code>keccak256(abi.encode(chainId, launcher, bid, maxPrice, salt, bidder))</code>
+        and the bid must be paid in full (<code>msg.value == bid</code>). Underfunded reveals revert
+        (<code>UnderfundedReveal</code>), so a giant unfunded commit cannot distort clearing.
+        Binding chain, launcher and bidder makes a copied or replayed commitment useless.
+        Revealed bids are capped at 100x ticket, bounding last-revealer abort.</p>
+      </article>
+      <article class="card">
+        <h3>3 · Clearing</h3>
+        <p><code>finalizeBatch()</code> (≤50 participants per call, anyone may call) finds the
+        uniform clearing price — the highest price whose demand still covers supply, floored at
+        the reserve, located to within a declared 0.1% tolerance — by binary search over a
+        monotone demand function. Oversubscription is allocated
+        <strong>pro-rata to demand at clearing</strong> (no max-price priority tiers), capped per
+        address; undersubscribed auctions clear at the reserve. The result depends only on the
+        revealed bid set, never on transaction order.</p>
+      </article>
+      <article class="card">
+        <h3>4 · Refund &amp; launch</h3>
+        <p>Refunds are pull-based: <code>claimRefund()</code> returns
+        <code>bid − payment + ticket</code>, and <code>claimRefundTo()</code> can direct it to an
+        accepting address if a participant contract rejects ETH. Non-revealed tickets are
+        forfeited into proceeds — the per-address cost of spam / Sybil attempts. Below the
+        minimum raise, or if the creator never launches within 30 days, the auction cancels
+        with full refunds instead. Then <code>launch()</code> hands proceeds
+        (payments + forfeited tickets) to the Flap Portal exactly once.</p>
+      </article>
+    </div>
+    <p class="invariant">
+      Accounting invariant after finalize:
+      <code>sum(refunds) + proceeds == sum(tickets) + sum(revealed bids)</code>
+      — checked in the simulation above and in the randomized local test run.
+    </p>
+  </section>
+
+  <!-- ===================== PRIVACY ===================== -->
+  <section id="privacy" class="panel">
+    <h2>Privacy, exactly</h2>
+    <p>The claim is deliberately narrow, and stated the same way in the contract, the factory
+    schema, the Portal description and this page:</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Information</th><th>During commit</th><th>At / after reveal</th></tr></thead>
+        <tbody>
+          <tr><td>Bid size</td><td><span class="badge ok">private</span> (hash only; ticket is fixed)</td><td>public</td></tr>
+          <tr><td>Maximum price</td><td><span class="badge ok">private</span> (hash only)</td><td>public</td></tr>
+          <tr><td>Salt</td><td><span class="badge ok">private</span> (never sent)</td><td>public (in reveal calldata)</td></tr>
+          <tr><td>Participant address</td><td>visible</td><td>visible</td></tr>
+          <tr><td>Fact of participation</td><td>visible</td><td>visible</td></tr>
+          <tr><td>Allocation &amp; payment</td><td>—</td><td>public (deterministic from revealed bids)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <strong>Not anonymous. Not anti-Sybil.</strong>
+      Multi-wallet participation remains possible; it is only made <em>costly</em>
+      (a forfeited ticket per non-revealed address) and <em>bounded</em>
+      (per-address allocation cap). SealedLaunch protects <em>bid information during the
+      bidding window</em> — which is what removes last-look sniping and copycat bidding —
+      it does not hide who participated.
+    </div>
+  </section>
+
+  <!-- ===================== SNIPER ===================== -->
+  <section id="sniper" class="panel">
+    <h2>Sniper / MEV simulation</h2>
+    <p>Six attacks, executed against the same local model (using your current bid inputs).
+    Each one is rejected by a contract check, provably without effect, or explicitly bounded:</p>
+    <p><button type="button" id="btn-sniper" class="button primary">Run sniper attacks</button></p>
+    <div id="sniper-results" class="attack-grid" aria-live="polite">
+      <p class="muted">Not run yet.</p>
+    </div>
+  </section>
+
+  <!-- ===================== FLAP ===================== -->
+  <section id="flap" class="panel">
+    <h2>From auction to Flap pool</h2>
+    <ol class="flow">
+      <li><strong>Factory</strong> (<code>SealedLaunchFactory</code>, lf-v1) is called by the Portal;
+        it deploys one immutable <code>SealedLaunchFlap</code> Launcher per launch and forwards the
+        salt-lock fee so the Launcher locks its own salt (Portal requires locker == Launcher).</li>
+      <li><strong>Auction</strong> runs under its own rules — commit, reveal, finalize — before any token exists.</li>
+      <li><strong>Launch:</strong> the creator triggers <code>launch()</code>, which calls
+        <code>Portal.launchTaxTokenV2{value: proceeds}</code> with <code>poolQuote = proceeds</code> and
+        <code>creatorBuyQuote = 0</code> — no creator first-buy, by design.
+        The pool token side is <strong>derived</strong>, not preset:
+        <code>poolToken = proceeds / clearingPrice</code>, so the pool opens at the
+        auction clearing price (within integer rounding) — no first-block arbitrage gap.
+        If proceeds fall below the configured <code>minimumRaise</code>, the auction
+        cancels at finalize instead: no launch, and every participant refunds in full
+        (bid + ticket). The same full-refund cancel opens to anyone if the creator
+        never launches within the 30-day launch window.</li>
+      <li><strong>Distribution:</strong> the auction supply returns to the Launcher via Distribution
+        EXPLICIT + <code>initializeDistribution</code>; winners <code>claimTokens()</code> for exactly
+        their allocation, and the creator can reclaim only the unallocated remainder.</li>
+    </ol>
+    <dl class="facts">
+      <div><dt>Flap Portal</dt><dd><code>0x000042108465206185A077Edc3F3fd2b49060000</code> (BNB Chain / BSC Testnet)</dd></div>
+      <div><dt>Testnet probe (2026-12-18, read-only)</dt><dd>Chain 97 · Portal code present · <code>SALT_LOCK_FEE = 0.005 BNB</code> · creation not paused</dd></div>
+      <div><dt>Contracts</dt><dd><code>SealedLaunch.sol</code> (auction) · <code>SealedLaunchFlap.sol</code> (Launcher) · <code>SealedLaunchFactory.sol</code> (lf-v1)</dd></div>
+    </dl>
+  </section>
+
+  <!-- ===================== STATUS ===================== -->
+  <section id="status" class="panel">
+    <h2>Status &amp; honest limitations</h2>
+    <ul class="status-list">
+      <li><strong>Not deployed, not published, not submitted.</strong> This page is a local simulation of the contract logic, not a live auction. There is no wallet connection and nothing to sign.</li>
+      <li><strong>Verified locally:</strong> auction tests 13/13 (uniform clearing, pro-rata, refunds, underfunded-reveal revert, sniper/order invariance, copycat reveal failure, batched 200-participant finalize gas, phase/ticket guards, seeded randomized invariant run, below-minimum cancel with full refunds, expired-launch cancel, 100x-ticket abort bound, cross-auction commitment replay rejection, rejecting/reentrant refund receivers), Portal-wiring tests 4/4 against a mock Portal (including pool opening price == clearing price and tax/duration config bounds), dashboard tests 10/10, and a fuzz campaign (5,000 model auctions + 60 differential contract auctions, invariants held).</li>
+      <li><strong>Taxes are declared and bounded:</strong> buy/sell tax each ≤ 1000 bps (10%), anti-farmer ≤ 7 days, tax duration ≤ 90 days (demo: 300/500 bps, 1 day, 30 days). While taxes or the anti-farmer window apply, the effective pool price differs from the clearing price.</li>
+      <li><strong>Last-revealer abort is bounded, not eliminated:</strong> revealed bids are capped at 100x the fixed ticket, so abstaining after seeing other bids forfeits at least 1% of the largest enterable position.</li>
+      <li><strong>The mock is not the real Portal:</strong> it enforces the documented rules (salt locker == Launcher, <code>msg.value == poolQuote + creatorBuyQuote</code>, distribution fully pulled) but has no DEX pool, LP burn, creation floor or factory-enable check.</li>
+      <li><strong>Blocker for live testnet deploy:</strong> no funded BSC-testnet deployer is available to this workspace yet (3.75 tBNB needed, mostly the Portal creation floor; the vanity salt is already mined). On BSC Testnet a factory can be tested before being enabled; audit + enable is a mainnet gate.</li>
+      <li><strong>Privacy boundary restated:</strong> bid size and max price are private only during commit; addresses are visible; bids are public at reveal; participation is not anonymous and not Sybil-proof.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <p>SealedLaunch · sealed-bid fair launch for Flap · built by <strong>spotlesssoul</strong></p>
+  <p class="muted small">Static page, zero dependencies, works offline. Simulation only — no chain state is read or written.</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

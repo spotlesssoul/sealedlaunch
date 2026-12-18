@@ -1,0 +1,16 @@
+{
+  "chainId": 97,
+  "portal": "0x000042108465206185A077Edc3F3fd2b49060000",
+  "deployer": "0x731b992182Cca7e7acD7Fa8fbcd19CfDD64117a1",
+  "salt": "0xfab3e94ad57370fb83b03425758517fd61457ab21cc2ea61abdc1f6b74bbb5e4",
+  "predictedToken": "0xb50124B87c5C8B5475F22895670E8bEE962F7777",
+  "bidders": [
+    "0x3659306eD2Bc0033fB0227353527D03695803908",
+    "0xC11D1E8A63C237a7de57C6f2A2A3a24cbBc99B20",
+    "0xb2DAa650De46d75445D3a0972D8599Ab570594Dd"
+  ],
+  "txs": {},
+  "status": "BLOCKED_FUNDING",
+  "requiredDeployerTbnb": "3.75",
+  "deployerBalanceTbnb": "0"
+}

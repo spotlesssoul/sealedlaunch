@@ -1,0 +1,155 @@
+// Local checks for the SealedLaunch dashboard simulation logic.
+// Run: node dashboard/test-dashboard.mjs   (no network, no install)
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+await import('./app.js'); // classic browser script; exposes globalThis.SealedLaunchSim
+const sim = globalThis.SealedLaunchSim;
+const { keccak256, bytesToHex, commitmentHash, generateSalt, SIM_CHAIN_ID, SIM_LAUNCHER, finalizeAuction, parseUnits, formatUnits } = sim;
+
+let passed = 0, failed = 0;
+function check(name, fn) {
+  try { fn(); passed++; console.log('PASS', name); }
+  catch (e) { failed++; console.log('FAIL', name, '-', e.message); }
+}
+const eq = (a, b, msg) => { if (a !== b) throw new Error(`${msg}: ${a} != ${b}`); };
+const ok = (c, msg) => { if (!c) throw new Error(msg); };
+
+check('keccak256 known vectors (empty, "abc")', () => {
+  eq(bytesToHex(keccak256(new Uint8Array(0))),
+    '0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470', 'empty');
+  eq(bytesToHex(keccak256(new TextEncoder().encode('abc'))),
+    '0x4e03657aea45a94fc7d47ba826c8d667c0d1e6e33a64a036ec44f58fa12d6c45', 'abc');
+});
+
+check('commitment matches @noble/hashes abi.encode reference (if vendored)', () => {
+  // Same dependency-resolution trick as ../test/run-tests.mjs; skip cleanly
+  // if the sibling project that vendors @noble/hashes is absent.
+  const here = dirname(fileURLToPath(import.meta.url));
+  let keccak_256;
+  for (const cand of [join(here, '..', 'package.json'),
+                      join(here, '..', '..', 'projects', 'bnb-nym-integrity', 'package.json')]) {
+    try { keccak_256 = createRequire(cand)('@noble/hashes/sha3.js').keccak_256; break; }
+    catch { /* try next */ }
+  }
+  if (!keccak_256) { console.log('  (skipped: @noble/hashes not vendored here)'); return; }
+  const word = (v) => Buffer.from(BigInt(v).toString(16).padStart(64, '0'), 'hex');
+  const bid = parseUnits('2'), maxPrice = parseUnits('0.004');
+  const salt = '0x' + 'ab'.repeat(32);
+  const bidder = '0x0000000000000000000000000000000000001001';
+  const ref = '0x' + Buffer.from(keccak_256(Buffer.concat([
+    word(SIM_CHAIN_ID), word(BigInt(SIM_LAUNCHER)),
+    word(bid), word(maxPrice), Buffer.from(salt.slice(2), 'hex'), word(BigInt(bidder)),
+  ]))).toString('hex');
+  eq(commitmentHash(bid, maxPrice, salt, bidder), ref, 'commitment');
+});
+
+check('copycat commitment is useless (bidder bound into hash)', () => {
+  const salt = '0x' + '11'.repeat(32);
+  const mine = commitmentHash(parseUnits('2'), parseUnits('0.004'), salt,
+    '0x0000000000000000000000000000000000001001');
+  const copycat = commitmentHash(parseUnits('2'), parseUnits('0.004'), salt,
+    '0x0000000000000000000000000000000000005e1f');
+  ok(mine !== copycat, 'hash must differ per bidder');
+});
+
+const PARAMS = {
+  ticket: parseUnits('0.02'), supply: parseUnits('1000'),
+  reserve: parseUnits('0.001'), cap: parseUnits('400'),
+};
+const P = (n, bid, maxPrice, revealed = true) => ({
+  name: n, address: '0x' + n.charCodeAt(0).toString(16).padStart(40, '0'),
+  bid: parseUnits(bid), maxPrice: parseUnits(maxPrice), revealed,
+});
+
+check('dashboard default scenario = contract happy path + forfeited ticket', () => {
+  // Same bids as test/run-tests.mjs BIDS, plus a non-revealer.
+  const r = finalizeAuction([
+    P('A', '2', '0.004'), P('B', '1', '0.002'), P('C', '1', '0.001'),
+    P('D', '2', '0.010', false), // never reveals; bid at 100x ticket bound
+  ], PARAMS);
+  eq(r.clearingPrice, PARAMS.reserve, 'clearing = reserve');
+  for (const res of r.results.slice(0, 3)) {
+    eq(res.allocation, (1000n * 10n ** 18n) / 3n, 'pro-rata 1000/3');
+    eq(res.refund, res.bid - res.payment + PARAMS.ticket, 'refund formula');
+  }
+  eq(r.forfeited, PARAMS.ticket, 'non-revealer ticket forfeited');
+  eq(r.proceeds, r.payments + PARAMS.ticket, 'proceeds = payments + forfeited');
+  ok(r.invariantHolds, 'refunds + proceeds == tickets + revealed bids');
+});
+
+check('clearing price rises above reserve; uniform price for all', () => {
+  const r = finalizeAuction(
+    [P('A', '2', '0.004'), P('B', '1', '0.002'), P('C', '1', '0.001')],
+    { ...PARAMS, supply: parseUnits('500') });
+  // Exact covering price is 0.002; declared 0.1% tolerance applies.
+  ok(r.clearingPrice <= parseUnits('0.002'), 'clearing <= exact 0.002');
+  ok(r.clearingPrice > parseUnits('0.001998'), 'clearing within 0.1% of exact');
+  ok(r.results[0].allocation <= parseUnits('250') &&
+     r.results[0].allocation > parseUnits('249'), 'A allocation ~250');
+  eq(r.results[0].allocation, r.results[1].allocation, 'A and B equal demand, equal fill');
+  eq(r.results[2].allocation, 0n, 'C priced out (maxPrice < clearing)');
+  ok(r.results[0].payment <= parseUnits('0.5') &&
+     r.results[0].payment > parseUnits('0.499'), 'A pays clearing (~0.5), not max');
+  eq(r.results[2].refund, parseUnits('1.02'), 'C full bid + ticket back');
+  ok(r.invariantHolds, 'invariant');
+});
+
+check('sniper reordering cannot change allocations', () => {
+  const set = [P('A', '2', '0.004'), P('B', '1', '0.002'), P('C', '1', '0.001')];
+  const fwd = finalizeAuction(set, PARAMS);
+  const rev = finalizeAuction([...set].reverse(), PARAMS);
+  eq(fwd.clearingPrice, rev.clearingPrice, 'same clearing');
+  for (const p of set) {
+    eq(fwd.results.find((x) => x.address === p.address).allocation,
+       rev.results.find((x) => x.address === p.address).allocation,
+       'same allocation for ' + p.name);
+  }
+});
+
+check('parse/format units round-trip, no floats', () => {
+  eq(parseUnits('0.001'), 10n ** 15n, 'parse 0.001');
+  eq(formatUnits(parseUnits('2.5')), '2.5', 'round-trip');
+  eq(formatUnits((1000n * 10n ** 18n) / 3n, 18, 4), '333.3333', 'format pro-rata');
+});
+
+check('domain separation: replay across launcher/chain hashes differ', () => {
+  const salt = '0x' + '22'.repeat(32);
+  const base = commitmentHash(parseUnits('2'), parseUnits('0.004'), salt,
+    '0x0000000000000000000000000000000000001001');
+  const otherLauncher = commitmentHash(parseUnits('2'), parseUnits('0.004'), salt,
+    '0x0000000000000000000000000000000000001001', SIM_CHAIN_ID,
+    '0x0000000000000000000000000000000000005ea2');
+  const otherChain = commitmentHash(parseUnits('2'), parseUnits('0.004'), salt,
+    '0x0000000000000000000000000000000000001001', 56n, SIM_LAUNCHER);
+  ok(base !== otherLauncher, 'launcher bound into hash');
+  ok(base !== otherChain, 'chainId bound into hash');
+});
+
+check('CSPRNG salt: 32 bytes, fresh each call, weak lengths rejected', () => {
+  const a = generateSalt(), b = generateSalt();
+  ok(/^0x[0-9a-f]{64}$/.test(a), 'salt is 32 bytes hex');
+  ok(a !== b, 'salts differ across calls');
+  let threw = false;
+  try {
+    commitmentHash(1n, 1n, '0x1234', '0x0000000000000000000000000000000000001001');
+  } catch { threw = true; }
+  ok(threw, 'short salt rejected');
+});
+
+check('clearing tolerance: within 0.1% below exact covering price', () => {
+  // 200 identical bids of 2 at max 10 (reserve 0.001): exact covering
+  // price for 1000 supply is 0.4; model must land in (0.3996, 0.4].
+  const set = Array.from({ length: 200 }, (_, i) => ({
+    name: 'P' + i, address: '0x' + (0x3000 + i).toString(16).padStart(40, '0'),
+    bid: parseUnits('2'), maxPrice: parseUnits('10'), revealed: true,
+  }));
+  const r = finalizeAuction(set, { ...PARAMS, cap: parseUnits('1000') });
+  ok(r.clearingPrice <= parseUnits('0.4'), 'never above exact price');
+  ok(r.clearingPrice > parseUnits('0.3996'), 'within 0.1% below exact');
+  ok(r.invariantHolds, 'invariant under tolerance clearing');
+});
+
+console.log(`\n${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

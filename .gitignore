@@ -1,0 +1,15 @@
+node_modules/
+test/out/
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+credentials*
+*secret*
+.DS_Store
+demo/out/
+deployments/.salts.local.json
+
+dist/
+deployments/*DRAFT*.md
