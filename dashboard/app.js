@@ -261,12 +261,25 @@ if (typeof document !== 'undefined') {
     document.querySelectorAll('[data-view]').forEach((el) => {
       el.hidden = el.dataset.view !== view.key;
     });
+    let activeLink = null;
     document.querySelectorAll('[data-nav]').forEach((el) => {
       const active = el.dataset.nav === view.key;
       el.classList.toggle('active', active);
-      if (active) el.setAttribute('aria-current', 'page');
-      else el.removeAttribute('aria-current');
+      if (active) {
+        el.setAttribute('aria-current', 'page');
+        activeLink = el;
+      } else el.removeAttribute('aria-current');
     });
+    const nav = document.querySelector('.top-nav');
+    if (nav && activeLink && nav.scrollWidth > nav.clientWidth) {
+      // Keep the active yellow menu visible on narrow screens without
+      // scrolling the page itself.
+      nav.scrollTo({
+        left: activeLink.offsetLeft - nav.offsetLeft -
+          (nav.clientWidth - activeLink.offsetWidth) / 2,
+        behavior: 'auto',
+      });
+    }
     $('view-title').textContent = view.title;
     document.title = view.key === 'overview'
       ? 'SealedLaunch — sealed-bid fair launch for Flap · spotlesssoul'

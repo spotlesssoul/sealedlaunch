@@ -162,7 +162,7 @@ check('hash routing: seven views, deep links, legacy aliases, fallback', () => {
   eq(routeFromHash('#/does-not-exist'), 'overview', 'unknown route fallback');
 });
 
-check('multi-view shell: sticky top menu, one visible view, honest status', () => {
+check('multi-view shell: sticky top menu, BNB theme, honest status', () => {
   const here = dirname(fileURLToPath(import.meta.url));
   const html = readFileSync(join(here, 'index.html'), 'utf8');
   const css = readFileSync(join(here, 'styles.css'), 'utf8');
@@ -177,6 +177,18 @@ check('multi-view shell: sticky top menu, one visible view, honest status', () =
   ok(!/data-view="overview"[^>]*hidden/.test(html), 'overview visible by default');
   ok(css.includes('.view[hidden]'), 'hidden views are display:none');
   ok(css.includes('.top-link.active'), 'active top-menu state styled');
+  ok(css.includes('--accent: #f0b90b') && css.includes('--bg: #0b0e11') &&
+     css.includes('--surface: #181a20'),
+     'BNB Chain yellow/black palette is the dashboard identity');
+  ok(!/#2dd4bf|#0e7a6d|45,\s*212,\s*191/i.test(css + html),
+     'old teal identity colors are removed');
+  ok(/\.top-link\.active\s*\{[^}]*color:\s*var\(--on-accent\);[^}]*background:\s*var\(--accent\);/s.test(css),
+     'active menu uses black text on BNB yellow');
+  ok(/\.button\.primary\s*\{[^}]*background:\s*var\(--accent\);[^}]*color:\s*var\(--on-accent\);/s.test(css),
+     'primary buttons use black text on BNB yellow');
+  ok(html.includes('name="theme-color" content="#0b0e11"') &&
+     html.includes('BNB Privacy Hackathon · Flap track · by spotlesssoul'),
+     'browser theme and header carry BNB project context');
   ok(html.includes('class="top-menu"') && html.includes('class="top-nav"'),
      'navigation is a top menu, not a sidebar');
   ok(!html.includes('sidebar') && !css.includes('.sidebar'),
@@ -188,6 +200,12 @@ check('multi-view shell: sticky top menu, one visible view, honest status', () =
      'menu click replaces the active view instead of anchor-scrolling');
   ok(js.includes("window.scrollTo({ top: 0"),
      'new view starts at the top below the sticky menu');
+  ok(js.includes('nav.scrollTo({') && js.includes('activeLink.offsetLeft'),
+     'active menu is scrolled into view inside the mobile top nav');
+  ok(css.includes('.attack-grid > *') && css.includes('min-width: 0; overflow-wrap: anywhere;'),
+     'attack cards cannot force mobile page overflow');
+  ok(html.includes('class="privacy-table"') && css.includes('table.privacy-table { min-width: 0;'),
+     'privacy table fits mobile without clipped columns');
   ok(html.includes('Dashboard published; contracts not deployed live; project not submitted'),
      'honest deployment status');
   ok(html.includes('149161960') && html.includes('118 assertions'),

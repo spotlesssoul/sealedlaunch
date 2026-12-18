@@ -5,7 +5,9 @@ zero network calls, works offline from `file://` or any static host.
 Published at https://sealedlaunch.vercel.app (Vercel root directory:
 `dashboard`).
 
-Multi-view app shell: a sticky top menu switches between seven views —
+Visual identity uses the BNB Chain yellow/black palette (`#F0B90B` on
+`#0B0E11` / `#181A20`) with white/neutral text and black text on yellow
+controls. Multi-view app shell: a sticky top menu switches between seven views —
 Overview, Simulate, Mechanism, Privacy, Sniper Test, Flap Launch, and
 Status & Limits. Hash routes (`#/overview`, `#/simulate`, …) are
 deep-linkable, browser back/forward works, only the active view is

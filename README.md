@@ -68,7 +68,7 @@ Accounting invariant after finalize:
 
 ## Status / honest limitations
 
-- **Dashboard published at https://sealedlaunch.vercel.app; contracts not deployed live; project not submitted.** The dashboard is a multi-view app (Overview / Simulate / Mechanism / Privacy / Sniper Test / Flap Launch / Status & Limits) with sticky top-menu hash routing; see `dashboard/README.md`.
+- **Dashboard published at https://sealedlaunch.vercel.app; contracts not deployed live; project not submitted.** The dashboard uses a BNB Chain yellow/black visual identity and is a multi-view app (Overview / Simulate / Mechanism / Privacy / Sniper Test / Flap Launch / Status & Limits) with sticky top-menu hash routing; see `dashboard/README.md`.
 - Portal integration implemented: `contracts/SealedLaunchFlap.sol`
   (concrete Launcher) + `contracts/SealedLaunchFactory.sol` (lf-v1
   factory) against `contracts/flap/IFlapPortal.sol`, transcribed from the
