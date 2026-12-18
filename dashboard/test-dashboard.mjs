@@ -1,12 +1,13 @@
 // Local checks for the SealedLaunch dashboard simulation logic.
 // Run: node dashboard/test-dashboard.mjs   (no network, no install)
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 await import('./app.js'); // classic browser script; exposes globalThis.SealedLaunchSim
 const sim = globalThis.SealedLaunchSim;
-const { keccak256, bytesToHex, commitmentHash, generateSalt, SIM_CHAIN_ID, SIM_LAUNCHER, finalizeAuction, parseUnits, formatUnits } = sim;
+const { keccak256, bytesToHex, commitmentHash, generateSalt, SIM_CHAIN_ID, SIM_LAUNCHER, finalizeAuction, parseUnits, formatUnits, VIEWS, routeFromHash } = sim;
 
 let passed = 0, failed = 0;
 function check(name, fn) {
@@ -149,6 +150,51 @@ check('clearing tolerance: within 0.1% below exact covering price', () => {
   ok(r.clearingPrice <= parseUnits('0.4'), 'never above exact price');
   ok(r.clearingPrice > parseUnits('0.3996'), 'within 0.1% below exact');
   ok(r.invariantHolds, 'invariant under tolerance clearing');
+});
+
+check('hash routing: seven views, deep links, legacy aliases, fallback', () => {
+  eq(VIEWS.map((v) => v.key).join(','),
+     'overview,simulate,mechanism,privacy,sniper,flap,status', 'view order');
+  for (const v of VIEWS) eq(routeFromHash('#/' + v.key), v.key, 'route ' + v.key);
+  eq(routeFromHash('#simulate'), 'simulate', 'legacy hash alias');
+  eq(routeFromHash('#/status?from=overview'), 'status', 'query tolerated');
+  eq(routeFromHash(''), 'overview', 'empty hash fallback');
+  eq(routeFromHash('#/does-not-exist'), 'overview', 'unknown route fallback');
+});
+
+check('multi-view shell: sidebar nav, one visible view, honest status', () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const html = readFileSync(join(here, 'index.html'), 'utf8');
+  const css = readFileSync(join(here, 'styles.css'), 'utf8');
+  for (const v of VIEWS) {
+    ok(html.includes(`data-nav="${v.key}"`), 'sidebar link ' + v.key);
+    ok(html.includes(`href="#/${v.key}"`), 'hash route link ' + v.key);
+    ok(html.includes(`data-view="${v.key}"`), 'view section ' + v.key);
+  }
+  eq((html.match(/class="view[^"]*"[^>]*hidden/g) || []).length, 6,
+     'six non-overview views start hidden');
+  ok(!/data-view="overview"[^>]*hidden/.test(html), 'overview visible by default');
+  ok(css.includes('.view[hidden]'), 'hidden views are display:none');
+  ok(css.includes('.side-link.active'), 'active nav state styled');
+  ok(html.includes('Dashboard published; contracts not deployed live; project not submitted'),
+     'honest deployment status');
+  ok(html.includes('149161960') && html.includes('118 assertions'),
+     'fork evidence claim present');
+  ok(!/panggabean|@gmail\.com/i.test(html), 'no personal name/email in dashboard');
+});
+
+check('simulation controls survive view switching (single DOM, no reload)', () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const html = readFileSync(join(here, 'index.html'), 'utf8');
+  const js = readFileSync(join(here, 'app.js'), 'utf8');
+  for (const id of ['btn-commit', 'btn-reveal', 'btn-clear', 'btn-reset',
+                    'btn-tamper', 'btn-underfund', 'btn-sniper', 'chain-body',
+                    'txlog', 'results-box', 'sniper-results']) {
+    eq((html.match(new RegExp(`id="${id}"`, 'g')) || []).length, 1, 'unique #' + id);
+  }
+  ok(js.includes("window.addEventListener('hashchange'"), 'back/forward via hashchange');
+  ok(js.includes("setAttribute('aria-current', 'page')"), 'aria-current managed');
+  ok(!js.includes('location.reload'), 'view switching never reloads state away');
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

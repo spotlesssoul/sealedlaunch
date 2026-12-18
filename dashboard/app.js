@@ -217,10 +217,28 @@ function formatUnits(value, decimals = 18, maxFrac = 6) {
   return frac ? whole + '.' + frac : whole;
 }
 
+/* Dashboard views: one visible view at a time (not anchor scrolling).
+   Hash routes are deep-linkable and browser back/forward friendly.
+   Legacy section hashes (#simulate) are accepted as aliases. */
+const VIEWS = [
+  { key: 'overview', title: 'Overview' },
+  { key: 'simulate', title: 'Simulate' },
+  { key: 'mechanism', title: 'Mechanism' },
+  { key: 'privacy', title: 'Privacy' },
+  { key: 'sniper', title: 'Sniper Test' },
+  { key: 'flap', title: 'Flap Launch' },
+  { key: 'status', title: 'Status & Limits' },
+];
+function routeFromHash(hash) {
+  const raw = String(hash || '').replace(/^#\/?/, '').split(/[?/]/)[0].toLowerCase();
+  return VIEWS.some((v) => v.key === raw) ? raw : 'overview';
+}
+
 const SealedLaunchSim = {
   keccak256, bytesToHex, hexToBytes, commitmentHash, generateSalt,
   SIM_CHAIN_ID, SIM_LAUNCHER,
   demandOf, demandAt, finalizeAuction, parseUnits, formatUnits, SCALE,
+  VIEWS, routeFromHash,
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = SealedLaunchSim;
 globalThis.SealedLaunchSim = SealedLaunchSim; // Node ESM test harness (package type: module)
@@ -235,6 +253,33 @@ if (typeof document !== 'undefined') {
   const short = (a) => a.slice(0, 6) + '…' + a.slice(-4);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  let currentView = null;
+  function showView(key, { focusHeading = false } = {}) {
+    const view = VIEWS.find((v) => v.key === key) || VIEWS[0];
+    currentView = view.key;
+    document.querySelectorAll('[data-view]').forEach((el) => {
+      el.hidden = el.dataset.view !== view.key;
+    });
+    document.querySelectorAll('[data-nav]').forEach((el) => {
+      const active = el.dataset.nav === view.key;
+      el.classList.toggle('active', active);
+      if (active) el.setAttribute('aria-current', 'page');
+      else el.removeAttribute('aria-current');
+    });
+    $('view-title').textContent = view.title;
+    document.title = view.key === 'overview'
+      ? 'SealedLaunch — sealed-bid fair launch for Flap · spotlesssoul'
+      : view.title + ' · SealedLaunch';
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    if (focusHeading) {
+      const heading = document.querySelector(`[data-view="${view.key}"] h1, [data-view="${view.key}"] h2`);
+      if (heading) heading.focus({ preventScroll: true });
+    }
+  }
+  function applyRoute({ focusHeading = false } = {}) {
+    showView(routeFromHash(window.location.hash), { focusHeading });
+  }
 
   // Fixed auction parameters for the simulation (same shape as the test suite).
   const PARAMS = {
@@ -537,6 +582,8 @@ if (typeof document !== 'undefined') {
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    applyRoute();
+    window.addEventListener('hashchange', () => applyRoute({ focusHeading: true }));
     $('in-salt').value = randomSalt();
     $('btn-salt').addEventListener('click', () => { $('in-salt').value = randomSalt(); });
     $('btn-commit').addEventListener('click', doCommit);

@@ -2,6 +2,16 @@
 
 Static site: `index.html` + `styles.css` + `app.js`. Zero dependencies,
 zero network calls, works offline from `file://` or any static host.
+Published at https://sealedlaunch.vercel.app (Vercel root directory:
+`dashboard`).
+
+Multi-view app shell: a fixed sidebar switches between seven views —
+Overview, Simulate, Mechanism, Privacy, Sniper Test, Flap Launch, and
+Status & Limits. Hash routes (`#/overview`, `#/simulate`, …) are
+deep-linkable, browser back/forward works, only the active view is
+shown, and simulation state survives view switching because nothing
+reloads. On mobile the sidebar becomes a top bar with a horizontally
+scrollable nav.
 
 - Explains commit / reveal / uniform clearing (pro-rata) / pull-based refund
   and the Flap Portal launch flow.
@@ -21,9 +31,11 @@ zero network calls, works offline from `file://` or any static host.
 - Privacy claim stated exactly: bid size + max price private during commit,
   participant addresses visible, bids public at reveal — **not anonymous,
   not anti-Sybil**.
-- Honest status: not deployed publicly / not published / not submitted;
-  Portal wiring verified against a mock and by real-Portal fork
-  simulation (QA §9), but no live deployment exists yet.
+- Honest status: dashboard published; contracts not deployed live;
+  project not submitted. Portal wiring verified against a mock and by
+  real-Portal fork simulation (4/4 scenarios, 118 assertions, pinned
+  BSC-testnet block 149161960; QA §9), but no live deployment exists
+  yet — the deployer demo still needs 3.75 tBNB.
 
 ## Run locally
 
@@ -44,6 +56,6 @@ against `@noble/hashes` when vendored (same resolution as
 `test/run-tests.mjs`), copycat/replay hash mismatch, CSPRNG salt
 generation, the contract happy-path numbers plus a forfeited ticket,
 above-reserve clearing within the declared 0.1% tolerance, reordering
-invariance, and unit parsing. 10/10.
+invariance, unit parsing, hash routing, and the multi-view shell. 13/13.
 
 Identity: spotlesssoul. Simulation only — no wallet, no chain state.

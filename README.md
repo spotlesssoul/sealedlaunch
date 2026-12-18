@@ -68,7 +68,7 @@ Accounting invariant after finalize:
 
 ## Status / honest limitations
 
-- **Dashboard published at https://sealedlaunch.vercel.app; contracts not deployed live; project not submitted.**
+- **Dashboard published at https://sealedlaunch.vercel.app; contracts not deployed live; project not submitted.** The dashboard is a multi-view app (Overview / Simulate / Mechanism / Privacy / Sniper Test / Flap Launch / Status & Limits) with sidebar hash routing; see `dashboard/README.md`.
 - Portal integration implemented: `contracts/SealedLaunchFlap.sol`
   (concrete Launcher) + `contracts/SealedLaunchFactory.sol` (lf-v1
   factory) against `contracts/flap/IFlapPortal.sol`, transcribed from the
@@ -131,7 +131,7 @@ Accounting invariant after finalize:
 ```
 node test/run-tests.mjs          # auction: 13/13
 node test/run-portal-tests.mjs   # Portal wiring vs mock: 4/4
-node dashboard/test-dashboard.mjs # dashboard logic: 10/10
+node dashboard/test-dashboard.mjs # dashboard logic: 13/13
 node test/fuzz-clearing.mjs      # fuzz: 5,000 model + 60 differential
 FORK_BLOCK=149161960 node test/run-fork-portal-tests.mjs  # real Portal fork, read-only RPC
 ```
