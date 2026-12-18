@@ -286,6 +286,8 @@ if (typeof document !== 'undefined') {
         activeLink = el;
       } else el.removeAttribute('aria-current');
     });
+    const evidenceToggle = $('evidence-toggle');
+    if (evidenceToggle) evidenceToggle.classList.toggle('active', ['mechanism','privacy','flap','status'].includes(view.key));
     const nav = document.querySelector('.top-nav');
     if (nav && activeLink && nav.scrollWidth > nav.clientWidth) {
       // Keep the active yellow menu visible on narrow screens without
@@ -296,7 +298,6 @@ if (typeof document !== 'undefined') {
         behavior: 'auto',
       });
     }
-    $('view-title').textContent = view.title;
     document.title = view.key === 'overview'
       ? 'SealedLaunch — sealed-bid fair launch for Flap · spotlesssoul'
       : view.title + ' · SealedLaunch';
@@ -358,6 +359,7 @@ if (typeof document !== 'undefined') {
   }
 
   function updateSummary(result = null) {
+    const comma = (text) => { const [whole, frac] = String(text).split('.'); return whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (frac ? '.' + frac : ''); };
     try {
       let res = result;
       if (!res) {
@@ -371,21 +373,40 @@ if (typeof document !== 'undefined') {
         res = finalizeAuction(set, PARAMS);
       }
       const mine = res.results[0];
-      $('sum-clearing').textContent = formatUnits(res.clearingPrice, 18, 4) + ' test USD';
-      $('sum-allocation').textContent = TOK(mine.allocation);
-      $('sum-refund').textContent = QUOTE(mine.refund);
-      $('sum-proceeds').textContent = QUOTE(res.proceeds);
+      const allocation = formatUnits(mine.allocation, 18, 4);
+      const refund = formatUnits(mine.refund, 18, 4);
+      const netCost = mine.bid > mine.refund ? mine.bid - mine.refund : 0n;
+      $('sum-clearing').innerHTML = comma(formatUnits(res.clearingPrice, 18, 4)) + ' <small>test USD / token</small>';
+      $('sum-allocation').innerHTML = comma(allocation) + ' <small>tokens</small>';
+      $('sum-refund').innerHTML = comma(refund) + ' <small>test USD</small>';
+      $('sum-cost').innerHTML = comma(formatUnits(netCost, 18, 4)) + ' <small>test USD</small>';
+      $('sum-proceeds').innerHTML = comma(formatUnits(res.proceeds, 18, 4)) + ' <small>test USD</small>';
+      $('sum-progress-allocation').textContent = comma(allocation) + ' tokens';
+      $('sum-progress-refund').textContent = 'Refund ' + comma(refund) + ' test USD';
+      const capShare = Number(mine.allocation * 10000n / PARAMS.cap) / 100;
+      $('sum-progress-bar').style.width = Math.min(100, Math.max(0, capShare)) + '%';
       $('sum-ticket').textContent = phase === 'setup'
         ? '20 test USD · not paid yet'
         : phase === 'cleared' ? '20 test USD · returned in refund'
         : '20 test USD · paid (fixed)';
+      $('sum-ticket-state').textContent = {
+        setup: '✓ Ready', committed: 'Sealed', revealed: 'Revealed', cleared: '✓ Settled',
+      }[phase];
+      $('sum-footer-bid').textContent = comma(formatUnits(mine.bid, 18, 4)) + ' test USD';
+      $('sum-footer-max').textContent = comma(formatUnits(mine.maxPrice, 18, 4));
+      $('sum-footer-reveal').textContent = {
+        setup: 'After commit', committed: 'Open now', revealed: 'Closed', cleared: 'Settled',
+      }[phase];
       $('sum-note').textContent = phase === 'cleared'
-        ? 'Final settled values.' : 'Live estimate from your current inputs.';
+        ? 'Final settled simulation values.' : 'Live simulation estimate from your current inputs.';
       document.querySelectorAll('[data-bid-chip]').forEach((el) => {
-        el.classList.toggle('active', $('in-bid').value.trim() === el.dataset.bidChip);
+        el.classList.toggle('active', $('in-bid').value.replace(/,/g, '').trim() === el.dataset.bidChip);
       });
     } catch {
-      ['sum-clearing','sum-allocation','sum-refund','sum-proceeds'].forEach((id) => { $(id).textContent = '—'; });
+      ['sum-clearing','sum-allocation','sum-refund','sum-cost','sum-proceeds'].forEach((id) => { $(id).textContent = '—'; });
+      $('sum-progress-allocation').textContent = '—';
+      $('sum-progress-refund').textContent = 'Refund —';
+      $('sum-progress-bar').style.width = '0%';
       $('sum-note').textContent = 'Fix the bid inputs to see the estimate.';
     }
   }
@@ -437,7 +458,7 @@ if (typeof document !== 'undefined') {
   }
 
   function readYourBid() {
-    const bid = parseUnits($('in-bid').value);
+    const bid = parseUnits($('in-bid').value.replace(/,/g, ''));
     const maxPrice = parseUnits($('in-maxprice').value);
     const address = $('in-address').value.trim().toLowerCase();
     const salt = $('in-salt').value.trim().toLowerCase();
@@ -685,9 +706,9 @@ if (typeof document !== 'undefined') {
     logLine('Simulation reset. Bid inputs unlocked — edit your sealed bid, then commit.');
   }
 
-  function initStatusDropdown() {
-    const toggle = $('status-toggle');
-    const menu = $('status-dropdown');
+  function initDropdown(toggleId, menuId, menuClass) {
+    const toggle = $(toggleId);
+    const menu = $(menuId);
     if (!toggle || !menu) return;
     const links = Array.from(menu.querySelectorAll('a'));
     const setOpen = (open) => {
@@ -727,7 +748,7 @@ if (typeof document !== 'undefined') {
     });
     links.forEach((link) => link.addEventListener('click', () => setOpen(false)));
     document.addEventListener('click', (event) => {
-      if (isOpen() && !event.target.closest('.status-menu')) setOpen(false);
+      if (isOpen() && !event.target.closest('.' + menuClass)) setOpen(false);
     });
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && isOpen()) {
@@ -735,6 +756,10 @@ if (typeof document !== 'undefined') {
         toggle.focus();
       }
     });
+  }
+  function initStatusDropdown() {
+    initDropdown('status-toggle', 'status-dropdown', 'status-menu');
+    initDropdown('evidence-toggle', 'evidence-dropdown', 'evidence-menu');
   }
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -771,7 +796,7 @@ if (typeof document !== 'undefined') {
     document.querySelectorAll('[data-bid-chip]').forEach((el) =>
       el.addEventListener('click', () => {
         if (phase !== 'setup') return;
-        $('in-bid').value = el.dataset.bidChip;
+        $('in-bid').value = Number(el.dataset.bidChip).toLocaleString('en-US');
         updateCommitmentPreview();
       }));
     $('in-include-d').addEventListener('change', updateSummary);

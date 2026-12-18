@@ -13,11 +13,27 @@
 <div class="app-shell">
   <header class="top-menu">
     <div class="top-menu-inner">
-      <div class="top-menu-row">
-        <a class="brand" href="#/overview" aria-label="SealedLaunch overview">
-          <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 88 18v30c0 24-16 40-38 48C28 88 12 72 12 48V18Z" fill="currentColor"/><rect x="32" y="44" width="36" height="26" rx="5" fill="#ffffff"/><path d="M40 44v-8a10 10 0 0 1 20 0v8" fill="none" stroke="#ffffff" stroke-width="6"/></svg>
-          <span class="brand-text"><strong>SealedLaunch</strong><small>BNB Privacy Hackathon · Flap track · by spotlesssoul</small></span>
-        </a>
+      <a class="brand" href="#/overview" aria-label="SealedLaunch overview">
+        <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 88 18v30c0 24-16 40-38 48C28 88 12 72 12 48V18Z" fill="currentColor"/><rect x="32" y="44" width="36" height="26" rx="5" fill="#ffffff"/><path d="M40 44v-8a10 10 0 0 1 20 0v8" fill="none" stroke="#ffffff" stroke-width="6"/></svg>
+        <span class="brand-text"><strong>SealedLaunch</strong><small>BNB Privacy Hackathon · Flap track · by spotlesssoul</small></span>
+      </a>
+      <nav class="top-nav" aria-label="Dashboard views">
+        <div class="nav-primary" aria-label="Primary">
+          <a class="top-link" href="#/overview" data-nav="overview">Overview</a>
+          <a class="top-link" href="#/simulate" data-nav="simulate">Simulate</a>
+          <a class="top-link" href="#/sniper" data-nav="sniper">Sniper Test</a>
+        </div>
+      </nav>
+      <div class="header-actions">
+        <div class="evidence-menu nav-evidence">
+          <button type="button" class="evidence-toggle" id="evidence-toggle" aria-haspopup="true" aria-expanded="false" aria-controls="evidence-dropdown">Evidence <span aria-hidden="true">↗</span></button>
+          <div class="evidence-dropdown" id="evidence-dropdown" role="menu" aria-label="Evidence views" hidden>
+            <a role="menuitem" class="top-link" href="#/mechanism" data-nav="mechanism">Mechanism <span aria-hidden="true">›</span></a>
+            <a role="menuitem" class="top-link" href="#/privacy" data-nav="privacy">Privacy <span aria-hidden="true">›</span></a>
+            <a role="menuitem" class="top-link" href="#/flap" data-nav="flap">Flap Launch <span aria-hidden="true">›</span></a>
+            <a role="menuitem" class="top-link" href="#/status" data-nav="status">Status &amp; Limits <span aria-hidden="true">›</span></a>
+          </div>
+        </div>
         <div class="status-menu">
           <button type="button" class="status-toggle" id="status-toggle" aria-haspopup="true" aria-expanded="false" aria-controls="status-dropdown">
             <span class="status-dot" aria-hidden="true"></span>
@@ -36,56 +52,48 @@
           </div>
         </div>
       </div>
-      <nav class="top-nav" aria-label="Dashboard views">
-        <div class="nav-primary" aria-label="Primary">
-          <a class="top-link" href="#/overview" data-nav="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10"/></svg><span>Overview</span></a>
-          <a class="top-link" href="#/simulate" data-nav="simulate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 8l7-5 7 5M5 16l7 5 7-5"/></svg><span>Simulate</span></a>
-          <a class="top-link" href="#/sniper" data-nav="sniper"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg><span>Sniper Test</span></a>
-        </div>
-        <div class="nav-evidence" aria-label="Evidence">
-          <span class="nav-group-label">Evidence</span>
-          <a class="top-link" href="#/mechanism" data-nav="mechanism"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg><span>Mechanism</span></a>
-          <a class="top-link" href="#/privacy" data-nav="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11V8a6 6 0 0 1 12 0v3M5 11h14v10H5z"/></svg><span>Privacy</span></a>
-          <a class="top-link" href="#/flap" data-nav="flap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c6 0 14-8 14-14-6 0-14 8-14 14zM5 19c-1 1-2 2-2 2s1-1 2-2z"/></svg><span>Flap Launch</span></a>
-          <a class="top-link" href="#/status" data-nav="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4L19 6"/></svg><span>Status &amp; Limits</span></a>
-        </div>
-      </nav>
     </div>
   </header>
   <div class="main-wrap">
-    <div class="view-bar">
-      <div>
-        <p class="topbar-kicker">BNB Privacy Hackathon · Flap track</p>
-        <p class="topbar-title" id="view-title">Overview</p>
-      </div>
-      <span class="badge warn-badge">Local simulation · no wallet · no network</span>
-    </div>
-
 <main id="main" tabindex="-1">
   <noscript><p class="callout">JavaScript is disabled: the Overview is readable, but view navigation and the simulation need JavaScript.</p></noscript>
   <!-- ===================== OVERVIEW ===================== -->
   <section class="view hero" data-view="overview" aria-labelledby="overview-heading">
-    <p class="kicker">Sealed-bid fair launch for Flap</p>
-    <h1 id="overview-heading" tabindex="-1">Bid in private.<br>Launch at one fair price.</h1>
-    <p class="lede">SealedLaunch seals bid size and maximum price during commit, reveals after bidding closes, and opens the Flap pool at the uniform clearing price — with no creator first-buy.</p>
-    <p class="hero-cta">
-      <a class="button primary cta-large" href="#/simulate">Run the simulation</a>
-      <a class="button cta-secondary" href="#/sniper">Try to snipe it</a>
-    </p>
-    <p class="hero-note">No install, no wallet, no network. The simulation runs locally in your browser.</p>
+    <div class="page-hero">
+      <div class="page-hero-copy">
+        <p class="eyebrow"><span aria-hidden="true">🔒</span> SEALED-BID FAIR LAUNCH</p>
+        <h1 id="overview-heading" tabindex="-1">Bid in private.<br>Launch at one fair price.</h1>
+        <p class="lede">SealedLaunch seals bid size and maximum price during commit, reveals after bidding closes, and opens the Flap pool at the uniform clearing price — with no creator first-buy.</p>
+        <p class="hero-cta">
+          <a class="button primary cta-large" href="#/simulate">Run the simulation</a>
+          <a class="button cta-secondary" href="#/sniper">Try to snipe it</a>
+        </p>
+        <p class="hero-note">No install, no wallet, no network. The simulation runs locally in your browser.</p>
+      </div>
+      <aside class="launch-info" aria-label="Live launch status">
+        <div class="launch-info-main">
+          <span class="launch-icon" aria-hidden="true">🛡</span>
+          <span><strong>SEAL Token Launch</strong><small>BSC Testnet · Flap Portal</small></span>
+        </div>
+        <div class="launch-info-stat"><span>Status</span><strong>Demo complete</strong></div>
+        <div class="launch-info-stat"><span>Submission</span><strong>Submitted</strong></div>
+        <a class="launch-proof-link" href="#/flap">View live proof <span aria-hidden="true">›</span></a>
+      </aside>
+    </div>
 
     <div class="proof-strip" aria-label="Live demo proof">
+      <div class="proof-intro"><span class="proof-icon" aria-hidden="true">🛡</span><span><strong>Fairness proof</strong><small>Live BSC-testnet demo</small></span></div>
       <div><strong>3,000</strong><span>test USD proceeds</span></div>
-      <div><strong>0.0125</strong><span>clearing / SEAL</span></div>
-      <div><strong>240,000</strong><span>SEAL allocated</span></div>
-      <div><strong>LP burned</strong><span>claims + refunds done</span></div>
+      <div><strong>0.0125</strong><span>live clearing / SEAL</span></div>
+      <div><strong>LP burned</strong><span>240,000 SEAL allocated</span></div>
+      <div class="proof-action"><a href="https://testnet.bscscan.com/tx/0x25bb77124791256cb0a7bdb89bc7b2aa17a61319dcfac8dcbd8034d8d350acaf">View evidence ↗</a><span>Launch transaction</span></div>
     </div>
-    <p class="proof-note">Live BSC-testnet demo complete and submitted to the BNB Privacy Hackathon Flap track. Demo quote was Flap test USD — mintable, no real value. <a href="https://testnet.bscscan.com/tx/0x25bb77124791256cb0a7bdb89bc7b2aa17a61319dcfac8dcbd8034d8d350acaf">Launch transaction</a> · <a href="#/flap">Contracts &amp; pool</a></p>
+    <p class="proof-note">Live BSC-testnet demo complete and submitted to the BNB Privacy Hackathon Flap track. Demo quote was Flap test USD — mintable, no real value. <a href="#/flap">Contracts &amp; pool</a></p>
 
     <div class="hero-grid">
-      <div class="hero-card"><h3>Private while bidding</h3><p>Only a hash and a fixed ticket are visible during commit. Bid size and maximum price stay sealed.</p></div>
-      <div class="hero-card"><h3>One clearing price</h3><p>Everyone who wins pays the same price. Transaction order cannot change allocation.</p></div>
-      <div class="hero-card"><h3>Honest boundary</h3><p>Addresses are visible and bids open at reveal. Not anonymous, not anti-Sybil. <a href="#/privacy">Exact claim</a></p></div>
+      <div class="hero-card"><span class="card-icon" aria-hidden="true">🔒</span><h3>Private while bidding</h3><p>Only a hash and a fixed ticket are visible during commit. Bid size and maximum price stay sealed.</p></div>
+      <div class="hero-card"><span class="card-icon" aria-hidden="true">⚖</span><h3>One clearing price</h3><p>Everyone who wins pays the same price. Transaction order cannot change allocation.</p></div>
+      <div class="hero-card"><span class="card-icon" aria-hidden="true">◎</span><h3>Honest boundary</h3><p>Addresses are visible and bids open at reveal. Not anonymous, not anti-Sybil. <a href="#/privacy">Exact claim</a></p></div>
     </div>
 
     <div class="evidence-line">
@@ -97,91 +105,148 @@
   </section>
 
   <!-- ===================== SIMULATOR ===================== -->
-  <section id="simulate" class="view panel" data-view="simulate" aria-labelledby="simulate-heading" hidden>
-    <h2 id="simulate-heading" tabindex="-1">Simulate a sealed bid</h2>
-    <p class="sim-intro">Local simulation in Flap test USD (mintable, no real value). Supply <strong>1,000 tokens</strong> · reserve <strong>3 test USD/token</strong> · cap <strong>400</strong> · fixed ticket <strong>20 test USD</strong>. You bid against B (1,000 @ max 4), C (1,000 @ max 3), and optional D, who never reveals. Nothing leaves this page.</p>
+  <section id="simulate" class="view panel simulate-view" data-view="simulate" aria-labelledby="simulate-heading" hidden>
+    <div class="page-hero simulate-hero">
+      <div class="page-hero-copy">
+        <p class="eyebrow"><span aria-hidden="true">🔒</span> SEALED-BID FAIR LAUNCH</p>
+        <h2 id="simulate-heading" tabindex="-1">Simulate your sealed bid</h2>
+        <p class="sim-intro">Test a private commitment locally. Your bid stays hidden until reveal — price is set by uniform clearing, not speed. Quote is Flap test USD, mintable with no real value.</p>
+      </div>
+      <aside class="launch-info" aria-label="Live launch status">
+        <div class="launch-info-main">
+          <span class="launch-icon" aria-hidden="true">🛡</span>
+          <span><strong>SEAL Token Launch</strong><small>BSC Testnet · Flap Portal</small></span>
+        </div>
+        <div class="launch-info-stat"><span>Status</span><strong>Demo complete</strong></div>
+        <div class="launch-info-stat"><span>Submission</span><strong>Submitted</strong></div>
+        <a class="launch-proof-link" href="#/flap">View live proof <span aria-hidden="true">›</span></a>
+      </aside>
+    </div>
 
-    <ol class="steps" aria-label="Auction phases">
-      <li class="step" data-phase="setup"><span>1</span>Commit</li>
-      <li class="step" data-phase="committed"><span>2</span>Reveal</li>
-      <li class="step" data-phase="revealed"><span>3</span>Finalize</li>
-      <li class="step" data-phase="cleared"><span>4</span>Refund &amp; launch</li>
-    </ol>
-    <p id="phase-label" class="phase-label" role="status"></p>
+    <div class="phase-bar">
+      <ol class="steps" aria-label="Auction phases">
+        <li class="step" data-phase="setup"><span>1</span>Commit</li>
+        <li class="step" data-phase="committed"><span>2</span>Reveal</li>
+        <li class="step" data-phase="revealed"><span>3</span>Finalize</li>
+        <li class="step" data-phase="cleared"><span>4</span>Refund &amp; launch</li>
+      </ol>
+      <p id="phase-label" class="phase-label" role="status"></p>
+    </div>
 
     <div class="sim-grid">
-      <form class="card" id="bid-form" onsubmit="return false">
-        <h3>Your sealed bid</h3>
+      <form class="card bid-card" id="bid-form" onsubmit="return false">
+        <div class="card-heading">
+          <h3><span class="card-icon" aria-hidden="true">🔒</span> Seal your bid</h3>
+          <span class="mode-badge"><span aria-hidden="true"></span>Test mode</span>
+        </div>
         <p id="bid-lock-note" class="lock-note" role="status" hidden>
           <strong>Bid inputs locked after commit.</strong>
           Bid size, maximum price, address, salt, and the Bidder D option now match the sealed commitment and cannot be edited until you press Reset. Reveal and finalize use these stored values.
         </p>
-        <label class="amount-label">You bid <span class="recommended-badge">Recommended</span>
-          <span class="amount-row"><input id="in-bid" class="amount-input" type="text" inputmode="decimal" value="1500" autocomplete="off"><span class="amount-unit">test USD</span></span>
-        </label>
+
+        <label class="amount-label" for="in-bid">Bid amount</label>
+        <div class="amount-row bid-amount-row">
+          <input id="in-bid" class="amount-input" type="text" inputmode="decimal" value="1,500" autocomplete="off" aria-label="Bid amount in test USD">
+          <span class="amount-unit">test USD</span>
+        </div>
+        <p class="amount-meta"><span>Simulation bound <strong>2,000 test USD</strong></span><span>Fixed ticket <strong>20 test USD</strong></span></p>
+
         <div class="chip-row" role="group" aria-label="Bid size shortcuts">
           <button type="button" class="chip" data-bid-chip="500">25%</button>
           <button type="button" class="chip" data-bid-chip="1000">50%</button>
-          <button type="button" class="chip" data-bid-chip="1500">75%</button>
+          <span class="chip-wrap"><span class="recommended-tag">Recommended</span><button type="button" class="chip" data-bid-chip="1500">75%</button></span>
           <button type="button" class="chip" data-bid-chip="2000">Max</button>
-          <span class="muted small">of 2,000 bound</span>
         </div>
-        <label class="amount-label">Maximum price
-          <span class="amount-row"><input id="in-maxprice" class="amount-input" type="text" inputmode="decimal" value="6" autocomplete="off"><span class="amount-unit">test USD / token</span></span>
-        </label>
+
+        <div class="max-price-head">
+          <label for="in-maxprice">Max price</label>
+          <span class="max-price-value"><input id="in-maxprice" class="max-price-input" type="text" inputmode="decimal" value="6" autocomplete="off" aria-label="Maximum price in test USD per token"><span>test USD / token</span></span>
+        </div>
         <div class="slider-block">
           <input id="in-maxprice-slider" type="range" min="3" max="12" step="0.5" value="6" aria-label="Maximum price slider">
-          <div class="slider-markers"><span>Reserve 3</span><span>Recommended 6</span><span>12</span></div>
+          <div class="slider-markers"><span>Reserve 3</span><span class="slider-rec">Recommended 6</span><span>12</span></div>
         </div>
-        <label>Your address (simulated — visible on-chain)
-          <input id="in-address" type="text" value="0x0000000000000000000000000000000000001001" autocomplete="off" spellcheck="false">
-        </label>
-        <label>Salt (32-byte CSPRNG, secret until reveal — generated, not typed)
-          <span class="salt-row">
-            <input id="in-salt" type="text" autocomplete="off" spellcheck="false" readonly>
-            <button type="button" id="btn-salt" class="button small">Regenerate</button>
-          </span>
-          <span class="muted small">A weak or chosen salt would make round-number bids
-          dictionary-attackable during commit, so the client only ever uses
-          <code>crypto.getRandomValues</code>. Losing the salt forfeits the ticket.</span>
-        </label>
-        <label class="check">
-          <input id="in-include-d" type="checkbox" checked>
-          Include Bidder D, who commits but never reveals (ticket forfeited)
-        </label>
-        <div class="preview">
-          <span class="muted">Commitment preview — this hash is all the chain would see:</span>
-          <code id="preview-hash" class="hash break">—</code>
-          <span id="preview-error" class="warn-text"></span>
+
+        <p class="seal-note"><span aria-hidden="true">🛡</span> Your bid is hashed locally in this simulation. On-chain, only the hash and fixed ticket would be visible; bid size and max price stay sealed until reveal.</p>
+
+        <button type="button" id="btn-commit" class="button primary commit-cta"><span aria-hidden="true">🔒</span> Commit sealed bid</button>
+        <p class="commit-meta">Free to simulate · No wallet · No network · Fixed 20 test USD ticket</p>
+        <div id="commitment-box" class="commitment-line" hidden>
+          <span>Commitment</span><code id="your-commitment" class="hash"></code>
         </div>
-        <div class="actions">
-          <button type="button" id="btn-commit" class="button primary">1 · Commit (pay fixed 20 test USD ticket)</button>
-          <button type="button" id="btn-reveal" class="button primary" disabled>2 · Reveal all (pay bid in full)</button>
-          <button type="button" id="btn-clear" class="button primary" disabled>3 · Finalize clearing</button>
+
+        <div class="phase-actions" aria-label="Simulation phase actions">
+          <button type="button" id="btn-reveal" class="button primary" disabled>Reveal all</button>
+          <button type="button" id="btn-clear" class="button primary" disabled>Finalize clearing</button>
           <button type="button" id="btn-reset" class="button">Reset</button>
         </div>
-        <div class="actions">
-          <button type="button" id="btn-tamper" class="button danger" disabled>Attack: reveal a doubled bid</button>
-          <button type="button" id="btn-underfund" class="button danger" disabled>Attack: reveal paying half</button>
+        <div class="attack-actions" aria-label="Simulation attacks">
+          <button type="button" id="btn-tamper" class="button danger" disabled>Attack: doubled bid</button>
+          <button type="button" id="btn-underfund" class="button danger" disabled>Attack: pay half</button>
         </div>
-        <div id="commitment-box" class="preview" hidden>
-          <span class="muted">Your on-chain commitment:</span>
-          <code id="your-commitment" class="hash break"></code>
-        </div>
+
+        <details class="sim-details">
+          <summary>Simulation details &amp; commitment preview</summary>
+          <p class="muted small">Supply <strong>1,000 tokens</strong> · reserve <strong>3 test USD/token</strong> · cap <strong>400</strong>. You bid against B (1,000 @ max 4), C (1,000 @ max 3), and optional D, who never reveals. Nothing leaves this page.</p>
+          <label>Your address (simulated — visible on-chain)
+            <input id="in-address" type="text" value="0x0000000000000000000000000000000000001001" autocomplete="off" spellcheck="false">
+          </label>
+          <label>Salt (32-byte CSPRNG, secret until reveal — generated, not typed)
+            <span class="salt-row">
+              <input id="in-salt" type="text" autocomplete="off" spellcheck="false" readonly>
+              <button type="button" id="btn-salt" class="button small">Regenerate</button>
+            </span>
+            <span class="muted small">A weak or chosen salt would make round-number bids dictionary-attackable during commit, so the client only ever uses <code>crypto.getRandomValues</code>. Losing the salt forfeits the ticket.</span>
+          </label>
+          <label class="check">
+            <input id="in-include-d" type="checkbox" checked>
+            Include Bidder D, who commits but never reveals (ticket forfeited)
+          </label>
+          <div class="preview">
+            <span class="muted">Commitment preview — this hash is all the chain would see:</span>
+            <code id="preview-hash" class="hash break">—</code>
+            <span id="preview-error" class="warn-text"></span>
+          </div>
+        </details>
       </form>
 
       <aside class="card summary-rail" aria-label="Your position summary">
-        <h3>Position summary</h3>
+        <div class="card-heading">
+          <h3><span class="card-icon chart-icon" aria-hidden="true">▥</span> Position summary</h3>
+          <span class="mode-badge"><span aria-hidden="true"></span>Simulated</span>
+        </div>
         <p class="summary-note" id="sum-note">Live estimate from your current inputs.</p>
         <dl class="summary-list">
-          <div><dt>Clearing price</dt><dd id="sum-clearing">—</dd></div>
-          <div><dt>Your allocation</dt><dd id="sum-allocation">—</dd></div>
-          <div><dt>Your refund</dt><dd id="sum-refund">—</dd></div>
-          <div><dt>Ticket</dt><dd id="sum-ticket">20 test USD · not paid yet</dd></div>
-          <div><dt>Proceeds</dt><dd id="sum-proceeds">—</dd></div>
+          <div><dt><span class="summary-icon" aria-hidden="true">◎</span>Simulation clearing</dt><dd id="sum-clearing">—</dd></div>
+          <div><dt><span class="summary-icon gold" aria-hidden="true">◉</span>Allocation</dt><dd id="sum-allocation">—</dd></div>
+          <div><dt><span class="summary-icon" aria-hidden="true">↩</span>Refund</dt><dd id="sum-refund">—</dd></div>
+          <div><dt><span class="summary-icon" aria-hidden="true">▤</span>Est. net cost</dt><dd id="sum-cost">—</dd></div>
+          <div><dt><span class="summary-icon" aria-hidden="true">↗</span>Simulation proceeds</dt><dd id="sum-proceeds">—</dd></div>
         </dl>
-        <p class="muted small">Estimate mirrors the contract clearing math. Final values settle at Finalize.</p>
+        <div class="summary-progress" aria-hidden="true"><span id="sum-progress-bar"></span></div>
+        <div class="summary-progress-labels"><span id="sum-progress-allocation">—</span><span id="sum-progress-refund">Refund —</span></div>
+
+        <div class="ticket-status">
+          <span class="ticket-icon" aria-hidden="true">🛡</span>
+          <span class="ticket-copy"><strong>Ticket status</strong><small id="sum-ticket">20 test USD · not paid yet</small></span>
+          <span class="ticket-state" id="sum-ticket-state">✓ Ready</span>
+        </div>
+
+        <dl class="summary-footer">
+          <div><dt>Bid</dt><dd id="sum-footer-bid">1,500 test USD</dd></div>
+          <div><dt>Max price</dt><dd id="sum-footer-max">6</dd></div>
+          <div><dt>Reveal</dt><dd id="sum-footer-reveal">After commit</dd></div>
+        </dl>
+        <p class="muted small summary-disclaimer">Simulation values only. Live demo clearing was 0.0125 test USD/SEAL; do not mix the two scales.</p>
       </aside>
+    </div>
+
+    <div class="proof-strip" aria-label="Live demo proof">
+      <div class="proof-intro"><span class="proof-icon" aria-hidden="true">🛡</span><span><strong>Fairness proof</strong><small>Live BSC-testnet demo</small></span></div>
+      <div><strong>3,000</strong><span>test USD proceeds</span></div>
+      <div><strong>0.0125</strong><span>live clearing / SEAL</span></div>
+      <div><strong>LP burned</strong><span>240,000 SEAL allocated</span></div>
+      <div class="proof-action"><a href="https://testnet.bscscan.com/tx/0x25bb77124791256cb0a7bdb89bc7b2aa17a61319dcfac8dcbd8034d8d350acaf">View evidence ↗</a><span>Launch transaction</span></div>
     </div>
 
     <div class="card observer-card">
@@ -324,11 +389,28 @@
   </section>
 
   <!-- ===================== SNIPER ===================== -->
-  <section id="sniper" class="view panel" data-view="sniper" aria-labelledby="sniper-heading" hidden>
-    <h2 id="sniper-heading" tabindex="-1">Sniper / MEV simulation</h2>
-    <p>Six attacks, executed against the same local model (using your current bid inputs).
-    Each one is rejected by a contract check, provably without effect, or explicitly bounded:</p>
-    <p><button type="button" id="btn-sniper" class="button primary">Run sniper attacks</button></p>
+  <section id="sniper" class="view panel sniper-view" data-view="sniper" aria-labelledby="sniper-heading" hidden>
+    <div class="page-hero">
+      <div class="page-hero-copy">
+        <p class="eyebrow"><span aria-hidden="true">◎</span> SNIPER / MEV TEST</p>
+        <h2 id="sniper-heading" tabindex="-1">Try to snipe the launch</h2>
+        <p class="sim-intro">Six attacks, executed against the same local model using your current bid inputs. Each one is rejected by a contract check, provably without effect, or explicitly bounded.</p>
+        <p class="hero-cta"><button type="button" id="btn-sniper" class="button primary cta-large">Run sniper attacks</button></p>
+      </div>
+      <aside class="launch-info" aria-label="Attack test summary">
+        <div class="launch-info-main"><span class="launch-icon" aria-hidden="true">◎</span><span><strong>6 attack paths</strong><small>Local model · current bid inputs</small></span></div>
+        <div class="launch-info-stat"><span>Rejected</span><strong>4 paths</strong></div>
+        <div class="launch-info-stat"><span>Bounded</span><strong>1 path</strong></div>
+        <a class="launch-proof-link" href="#/privacy">Privacy boundary <span aria-hidden="true">›</span></a>
+      </aside>
+    </div>
+    <div class="proof-strip sniper-proof" aria-label="Sniper test proof">
+      <div class="proof-intro"><span class="proof-icon" aria-hidden="true">🛡</span><span><strong>Order cannot win</strong><small>Allocation follows revealed bids</small></span></div>
+      <div><strong>Hash-bound</strong><span>copycat reveal fails</span></div>
+      <div><strong>Phase-gated</strong><span>late commit fails</span></div>
+      <div><strong>Ticket-bound</strong><span>abort has a cost</span></div>
+      <div class="proof-action"><a href="#/simulate">Run simulation ›</a><span>Seal a bid first</span></div>
+    </div>
     <div id="sniper-results" class="attack-grid" aria-live="polite">
       <p class="muted">Not run yet.</p>
     </div>
@@ -387,8 +469,8 @@
 </main>
 
 <footer>
-  <p>SealedLaunch · sealed-bid fair launch for Flap · built by <strong>spotlesssoul</strong> · <a href="https://github.com/spotlesssoul/sealedlaunch">GitHub repository</a></p>
-  <p class="muted small">Static dashboard, zero dependencies, works offline. Simulation and static live-evidence links only — no chain state is read or written by this page.</p>
+  <p><strong>SealedLaunch</strong> — Fair by design. Private by default.</p>
+  <nav class="footer-links" aria-label="Footer"><a href="https://github.com/spotlesssoul/sealedlaunch">GitHub</a><a href="#/flap">Evidence</a><a href="#/status">Limits</a></nav>
 </footer>
   </div>
 </div>

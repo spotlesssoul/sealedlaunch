@@ -237,18 +237,30 @@ check('multi-view shell: sticky top menu, light blue theme, honest status', () =
      html.includes('>Pool ') && html.includes('Launch transaction') &&
      html.includes('Quote test USD') && html.includes('tBNB gas only'),
      'all eight status dropdown rows are present');
-  ok(js.includes('initStatusDropdown') && js.includes("setAttribute('aria-expanded'") &&
-     js.includes("event.key === 'Escape'") && js.includes("closest('.status-menu')") &&
-     js.includes("event.key === 'ArrowDown'"),
+  ok(js.includes('initStatusDropdown') && js.includes('initDropdown') && js.includes("setAttribute('aria-expanded'") &&
+     js.includes("event.key === 'Escape'") && js.includes("closest('.' + menuClass)") &&
+     js.includes("event.key === 'ArrowDown'") && js.includes("'evidence-toggle'") && js.includes("'status-toggle'"),
      'status dropdown opens/closes, outside-click and Escape close, keyboard navigable');
   ok(css.includes('.status-dropdown') && css.includes('calc(100vw - 2rem)'),
      'status dropdown panel is styled and mobile-width bounded');
   ok(!/not submitted/i.test(html), 'no stale not-submitted copy in dashboard');
-  ok(html.includes('class="nav-primary"') && html.includes('class="nav-evidence"') && html.includes('>Evidence</span>'), 'primary 3-pill nav + Evidence secondary group');
-  ok(html.indexOf('data-nav="overview"') < html.indexOf('data-nav="simulate"') && html.indexOf('data-nav="simulate"') < html.indexOf('data-nav="sniper"') && html.indexOf('data-nav="sniper"') < html.indexOf('class="nav-evidence"'), 'primary nav order Overview/Simulate/Sniper before Evidence');
+  ok(html.includes('class="nav-primary"') && html.includes('class="evidence-menu nav-evidence"') && html.includes('id="evidence-toggle"') && html.includes('>Evidence <span'), 'primary 3-pill nav + Evidence dropdown');
+  ok(html.indexOf('data-nav="overview"') < html.indexOf('data-nav="simulate"') && html.indexOf('data-nav="simulate"') < html.indexOf('data-nav="sniper"') && html.indexOf('data-nav="sniper"') < html.indexOf('class="evidence-menu nav-evidence"'), 'primary nav order Overview/Simulate/Sniper before Evidence');
   ok(html.includes('Run the simulation') && html.includes('cta-large') && html.includes('Bid in private.'), 'short headline + one large primary CTA');
-  ok(html.includes('summary-rail') && html.includes('id="sum-clearing"') && html.includes('id="sum-allocation"') && html.includes('id="sum-refund"') && html.includes('id="sum-ticket"'), 'simulate summary rail with clearing/allocation/refund/ticket');
+  ok(html.includes('summary-rail') && html.includes('id="sum-clearing"') && html.includes('id="sum-allocation"') && html.includes('id="sum-refund"') && html.includes('id="sum-cost"') && html.includes('id="sum-progress-bar"') && html.includes('id="sum-ticket-state"') && html.includes('id="sum-footer-bid"'), 'simulate summary rail matches mockup rows/progress/ticket/footer');
   ok(html.includes('data-bid-chip="500"') && html.includes('data-bid-chip="2000"') && html.includes('id="in-maxprice-slider"') && html.includes('Recommended') && html.includes('Reserve 3'), 'bid chips, max-price slider with reserve marker, Recommended badge');
+  ok(html.includes('class="page-hero simulate-hero"') && html.includes('SEALED-BID FAIR LAUNCH') && html.includes('class="launch-info"') && html.includes('SEAL Token Launch') && html.includes('Demo complete') && html.includes('Submitted'),
+     'simulate hero + honest launch info matches mockup structure');
+  ok(html.includes('class="card bid-card"') && html.includes('Seal your bid') && html.includes('Test mode') && html.includes('Commit sealed bid') && html.includes('Position summary') && html.includes('Simulated'),
+     'two large mockup cards: seal form + position summary');
+  ok((html.match(/class="proof-strip"/g) || []).length >= 2 && html.includes('Fairness proof') && html.includes('LP burned') && html.includes('View evidence'),
+     'proof strip present on overview and simulate');
+  ok(css.includes('grid-template-columns: 1fr auto 1fr') && css.includes('.sim-grid { grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr)') && css.includes('min-height: 640px') && css.includes('.proof-strip {'),
+     'mockup proportions: one-row topbar, paired large cards, proof strip');
+  ok(!/Round 02|1,284|Available 10,000|2\.482 BNB|5-year lock|fully subscribed|committed on-chain/i.test(html),
+     'invented mockup countdown/bids/balance/conversion/lock/subscription/on-chain simulation claims absent');
+  ok(html.includes('Simulation clearing') && html.includes('Live demo clearing was 0.0125') && html.includes('do not mix the two scales'),
+     'simulation clearing is labelled separately from live clearing');
   ok(!html.includes('funding blocker'), 'stale funding-blocker claim removed');
   ok(js.includes('el.hidden = el.dataset.view !== view.key'),
      'menu click replaces the active view instead of anchor-scrolling');
@@ -370,7 +382,7 @@ check('dual-quote demo facts consistent across dashboard + docs', () => {
      'rebasing/paused/blacklist quote tokens declared unsupported');
   ok(js.includes("' test USD'") && !js.includes("' BNB'"),
      'simulation amounts are labelled test USD, never BNB');
-  ok(html.includes('value="1500"') && html.includes('You bid') && html.includes('test USD'),
+  ok(html.includes('value="1,500"') && html.includes('Bid amount') && html.includes('Simulate your sealed bid') && html.includes('test USD'),
      'simulation defaults match the test-USD demo scale');
   const cfg = JSON.parse(read('..', 'deployments', 'bsc-testnet.json'));
   eq(cfg.quoteToken, TEST_USD, 'demo config quote = Flap test USD');
