@@ -195,6 +195,12 @@ check('multi-view shell: sticky top menu, BNB theme, honest status', () => {
      'no sidebar shell remains');
   ok(/\.top-menu\s*\{[^}]*position:\s*sticky;[^}]*top:\s*0;/s.test(css),
      'top menu stays sticky at page top');
+  ok(/\.top-link\s*\{[^}]*min-height:\s*36px;[^}]*font-size:\s*\.875rem;/s.test(css) &&
+     css.includes('.logo { width: 26px; height: 26px;') &&
+     css.includes('.top-link svg { width: 15px; height: 15px;'),
+     'desktop top menu is compact and proportional, not banner-sized');
+  ok(/@media \(max-width: 560px\)[\s\S]*?\.top-link \{ min-height: 42px;/.test(css),
+     'mobile top-menu links keep a usable touch target while staying compact');
   ok(html.includes('funding blocker 3.75 tBNB'), 'funding blocker visible in header');
   ok(js.includes('el.hidden = el.dataset.view !== view.key'),
      'menu click replaces the active view instead of anchor-scrolling');
