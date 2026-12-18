@@ -41,6 +41,7 @@ execFileSync(solc, [
 ], { stdio: 'inherit' });
 const bytecode = readFileSync(join(root, 'test', 'out', 'SealedLaunchMock.bin'), 'utf8').trim();
 const receiverBytecode = readFileSync(join(root, 'test', 'out', 'RefundReceiver.bin'), 'utf8').trim();
+const quoteBytecode = readFileSync(join(root, 'test', 'out', 'MockQuoteToken.bin'), 'utf8').trim();
 
 // ---------- tiny ABI helpers ----------
 const hex = (b) => Buffer.from(b).toString('hex');
@@ -97,10 +98,11 @@ const salt = (i) => keccak(Buffer.from('salt-' + i));
 
 // ticket 0.02 => max bid = 100x ticket = 2 ETH
 async function deploy({ ticket = ETH / 50n, supply = 1000n * ETH, reserve = ETH / 1000n,
-  cap = 400n * ETH, minRaise = 0n, commitDur = 100, revealDur = 100 } = {}) {
+  cap = 400n * ETH, minRaise = 0n, commitDur = 100, revealDur = 100,
+  quote = '0x' + '0'.repeat(40) } = {}) {
   const args = Buffer.concat([
-    word(ticket), word(supply), word(reserve), word(cap), word(minRaise),
-    word(commitDur), word(revealDur),
+    addrWord(quote), word(ticket), word(supply), word(reserve), word(cap),
+    word(minRaise), word(commitDur), word(revealDur),
   ]);
   const res = await call(CREATOR, null,
     Buffer.concat([Buffer.from(bytecode, 'hex'), args]));
@@ -136,6 +138,36 @@ const participant = async (a, who) => {
   const rv = await view(a, 'participantOf(address)', [addrWord(who)]);
   return { bid: decodeUint(rv, 1), maxPrice: decodeUint(rv, 2),
     allocation: decodeUint(rv, 3), payment: decodeUint(rv, 4) };
+};
+
+// ---------- ERC20 quote helpers ----------
+async function deployQuote({ decimals = 18, feeBps = 0 } = {}) {
+  const r = await call(CREATOR, null, Buffer.concat([
+    Buffer.from(quoteBytecode, 'hex'), word(decimals), word(feeBps)]));
+  assert(r.ok, 'quote deploy');
+  return r.created;
+}
+const qCall = (from, token, sig, args) => call(from, token, encode(sig, args));
+const qMint = async (token, who, amount) =>
+  assert((await qCall(CREATOR, token, 'mint(address,uint256)',
+    [addrWord(who), word(amount)])).ok, 'mint');
+const qApprove = async (token, who, spender, amount) =>
+  assert((await qCall(who, token, 'approve(address,uint256)',
+    [addrWord(spender), word(amount)])).ok, 'approve');
+const qBalance = async (token, who) => {
+  const r = await qCall(CREATOR, token, 'balanceOf(address)', [addrWord(who)]);
+  assert(r.ok, 'balanceOf');
+  return decodeUint(r.returnValue);
+};
+const commitERC20 = async (a, token, who, bid, maxPrice, s) => {
+  await qApprove(token, who, a.addr, a.ticket);
+  return call(who, a.addr,
+    encode('commit(bytes32)', [commitment(a.addr, bid, maxPrice, s, who)]), 0n);
+};
+const revealERC20 = async (a, token, who, bid, maxPrice, s) => {
+  await qApprove(token, who, a.addr, bid);
+  return call(who, a.addr, encode('reveal(uint256,uint256,bytes32)',
+    [word(bid), word(maxPrice), bytes32(s)]), 0n);
 };
 
 // ---------- test runner ----------
@@ -624,6 +656,132 @@ await test('finalize batching: partial state locked, worst-case search gas bound
   const p = await participant(a, acct(2000));
   assert(p.allocation <= 5n * ETH && p.allocation > 5n * ETH * 999n / 1000n,
     'pro-rata allocation ~5 tokens at bound');
+});
+
+
+await test('ERC20 quote: happy path, refunds, launch hook, invariant', async () => {
+  const token = await deployQuote();
+  const a = await deploy({ quote: token });
+  assertEq(decodeUint(await view(a, 'quoteToken()')), BigInt(token), 'quoteToken stored');
+  for (const [i, b] of BIDS.entries()) {
+    await qMint(token, b.who, b.bid + a.ticket);
+    // Native value in ERC20 mode reverts.
+    const nativeTry = await call(b.who, a.addr,
+      encode('commit(bytes32)', [commitment(a.addr, b.bid, b.maxPrice, salt(i), b.who)]), a.ticket);
+    assert(!nativeTry.ok, 'native value commit in ERC20 mode reverts');
+    assert((await commitERC20(a, token, b.who, b.bid, b.maxPrice, salt(i))).ok, 'erc20 commit');
+    assertEq(await qBalance(token, b.who), b.bid, 'ticket pulled exactly');
+  }
+  clock = a.commitEnd;
+  for (const [i, b] of BIDS.entries()) {
+    const nativeTry = await doReveal(a, b.who, b.bid, b.maxPrice, salt(i), b.bid);
+    assert(!nativeTry.ok, 'native value reveal in ERC20 mode reverts');
+    assert((await revealERC20(a, token, b.who, b.bid, b.maxPrice, salt(i))).ok, 'erc20 reveal');
+    assertEq(await qBalance(token, b.who), 0n, 'bid pulled exactly');
+  }
+  clock = a.revealEnd;
+  await finalizeAll(a, acct(99));
+  assertEq(decodeUint(await view(a, 'clearingPrice()')), ETH / 1000n,
+    'same clearing as native mode');
+  let payments = 0n, refunds = 0n;
+  for (const b of BIDS) {
+    const p = await participant(a, b.who);
+    payments += p.payment;
+    assert((await call(b.who, a.addr, encode('claimRefund()', []))).ok, 'erc20 refund');
+    const got = await qBalance(token, b.who);
+    assertEq(got, b.bid - p.payment + a.ticket, 'erc20 refund amount');
+    refunds += got;
+  }
+  const proceeds = decodeUint(await view(a, 'proceeds()'));
+  assertEq(proceeds, payments, 'proceeds = payments');
+  assertEq(payments + refunds,
+    BIDS.reduce((sum, b) => sum + b.bid + a.ticket, 0n), 'erc20 invariant');
+  assertEq(await qBalance(token, a.addr), proceeds, 'launcher holds proceeds');
+  assert((await call(CREATOR, a.addr, encode('launch()', []))).ok, 'erc20 launch hook');
+  assertEq(await qBalance(token, CREATOR), proceeds, 'hook moved proceeds in quote');
+  assertEq(await qBalance(token, a.addr), 0n, 'launcher quote drained');
+});
+
+await test('ERC20 quote: decimals, fee-on-transfer, false-return, allowance/balance guards', async () => {
+  // decimals != 18 rejected at creation
+  const badDecimals = await deployQuote({ decimals: 6 });
+  let threw = false;
+  try { await deploy({ quote: badDecimals }); } catch { threw = true; }
+  assert(threw, '6-decimal quote rejected');
+  // non-contract quote rejected
+  threw = false;
+  try { await deploy({ quote: acct(12345) }); } catch { threw = true; }
+  assert(threw, 'EOA quote rejected');
+
+  const who = acct(300);
+  // fee-on-transfer: balance delta short -> commit reverts, nothing recorded
+  const feeToken = await deployQuote({ feeBps: 100 });
+  const fa = await deploy({ quote: feeToken });
+  await qMint(feeToken, who, 10n * ETH);
+  const feeCommit = await commitERC20(fa, feeToken, who, ETH, ETH / 1000n, salt(300));
+  assert(!feeCommit.ok, 'fee-on-transfer commit reverts (exact delta)');
+  assertEq(await qBalance(feeToken, who), 10n * ETH, 'fee commit rolled back');
+  assertEq(decodeUint(await view(fa, 'participantCount()')), 0n, 'no participant recorded');
+
+  // false-return token: commit reverts
+  const falseToken = await deployQuote();
+  const la = await deploy({ quote: falseToken });
+  await qMint(falseToken, who, 10n * ETH);
+  await qApprove(falseToken, who, la.addr, la.ticket);
+  assert((await qCall(CREATOR, falseToken, 'setFalseReturn(bool)', [word(1)])).ok, 'set false');
+  const falseCommit = await call(who, la.addr,
+    encode('commit(bytes32)', [commitment(la.addr, ETH, ETH / 1000n, salt(301), who)]), 0n);
+  assert(!falseCommit.ok, 'false-return commit reverts');
+  assert((await qCall(CREATOR, falseToken, 'setFalseReturn(bool)', [word(0)])).ok, 'unset false');
+
+  // insufficient allowance, then insufficient balance
+  const noAllow = await call(who, la.addr,
+    encode('commit(bytes32)', [commitment(la.addr, ETH, ETH / 1000n, salt(302), who)]), 0n);
+  // allowance from the false-return attempt was rolled back? approve was
+  // separate and succeeded, so spend it down via a successful commit first
+  // is wrong here; instead use a fresh bidder with no approval.
+  const fresh = acct(301);
+  await qMint(falseToken, fresh, 10n * ETH);
+  const noAllow2 = await call(fresh, la.addr,
+    encode('commit(bytes32)', [commitment(la.addr, ETH, ETH / 1000n, salt(303), fresh)]), 0n);
+  assert(!noAllow2.ok, 'commit without allowance reverts');
+  const poor = acct(302);
+  await qApprove(falseToken, poor, la.addr, la.ticket);
+  const poorCommit = await call(poor, la.addr,
+    encode('commit(bytes32)', [commitment(la.addr, ETH, ETH / 1000n, salt(304), poor)]), 0n);
+  assert(!poorCommit.ok, 'commit without balance reverts');
+  void noAllow;
+});
+
+await test('ERC20 quote: cancel refunds, claimRefundTo, token reentry blocked', async () => {
+  const token = await deployQuote();
+  const a = await deploy({ quote: token, minRaise: 5n * ETH });
+  const rev = acct(310), ghost = acct(311), rescue = acct(312);
+  for (const [who, i] of [[rev, 310], [ghost, 311]]) {
+    await qMint(token, who, 2n * ETH + a.ticket);
+    assert((await commitERC20(a, token, who, 2n * ETH, ETH / 1000n, salt(i))).ok, 'commit');
+  }
+  clock = a.commitEnd;
+  assert((await revealERC20(a, token, rev, 2n * ETH, ETH / 1000n, salt(310))).ok, 'reveal');
+  clock = a.revealEnd;
+  await finalizeAll(a, acct(99));
+  assertEq(decodeUint(await view(a, 'cancelled()')), 1n, 'cancelled below minimum');
+  // Arm the token reentry hook: refund transfer tries claimRefund again.
+  assert((await qCall(CREATOR, token, 'setReenterAuction(address)',
+    [addrWord(a.addr)])).ok, 'arm reentry');
+  assert((await call(rev, a.addr,
+    encode('claimRefundTo(address)', [addrWord(rescue)]))).ok, 'claimRefundTo rescue');
+  assertEq(await qBalance(token, rescue), 2n * ETH + a.ticket,
+    'full ERC20 cancel refund to rescue');
+  const attempts = await qCall(CREATOR, token, 'reentryAttempts()', []);
+  assertEq(decodeUint(attempts.returnValue), 1n, 'token reentry attempted');
+  const succeeded = await qCall(CREATOR, token, 'reentrySucceeded()', []);
+  assertEq(decodeUint(succeeded.returnValue), 0n, 'token reentry blocked');
+  assert(!(await call(rev, a.addr, encode('claimRefund()', []))).ok, 'double refund reverts');
+  assert((await call(ghost, a.addr, encode('claimRefund()', []))).ok, 'ghost refund');
+  assertEq(await qBalance(token, ghost), 2n * ETH + a.ticket,
+    'ghost: unrevealed bid funds returned + ticket (bid never pulled)');
+  assertEq(await qBalance(token, a.addr), 0n, 'launcher quote drained after cancel');
 });
 
 

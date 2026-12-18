@@ -1,41 +1,51 @@
 # SealedLaunch — BSC Testnet deployment (chain 97)
 
-Status 2026-12-18: **BLOCKED_FUNDING** — nothing deployed live yet.
-Real-Portal fork test passed 4/4 at pinned block 149161960 (QA §9);
-one funding transfer unblocks the full live run. An allocation request
-for about 3.75 tBNB was sent to the official BNB Hack group on
-2026-12-18. Verify the deployer balance live before running the script;
-this note does not assert a current balance.
+Status 2026-12-18: **NOT_DEPLOYED** — nothing deployed live yet, project
+not submitted. Real-Portal fork test passed 4/4 at pinned block
+149161960 (QA §9). The former ~3.75 tBNB funding requirement belonged to the
+native-only demo plan and is **removed by the dual-quote pivot** below;
+it is not a blocker anymore.
 
-## Fund this address
+## Dual-quote demo plan (approved pivot, 2026-12-18)
 
-- Deployer (testnet-only key in `../.env.testnet`, gitignored, chmod 600):
-  `0x731b992182Cca7e7acD7Fa8fbcd19CfDD64117a1`
-- Amount: **>= 3.75 tBNB** on BSC Testnet (chain 97)
-  - salt-lock fee 0.005, auction bids+tickets 3.63, gas buffer ~0.115
-  - proceeds 3.0 tBNB end up locked in the pool (LP burned); ~0.63 tBNB
-    returns via bidder refunds. Testnet only, no real value.
-- Then run: `node scripts/deploy-testnet.mjs` (resumable, state in
-  `bsc-testnet.json`). It deploys the factory, creates the launcher via
-  `Portal.newLauncher`, runs commit/reveal/finalize/launch/claim for 3
-  bidders, and records token/pool/LP + all tx hashes.
+The contract is dual-quote: `quoteToken = address(0)` = native BNB;
+otherwise the quote is an 18-decimal ERC20 enabled in the Portal, and
+ticket / bids / refunds / proceeds are denominated in that quote.
 
-## Why 3.75 tBNB (creation floor + derived pool)
+Planned live demo:
 
-Portal `0x000042108465206185A077Edc3F3fd2b49060000`, probed live
-2026-12-18: `SALT_LOCK_FEE = 0.005`, `launchQuoteConfig(0, 0x0) =
-(true, $600)`, `featureFlags = 0`. Creation floor =
-$750 x totalSupply/poolToken. Since the 2026-12-18 High fixes,
-`poolToken` is derived at launch (`proceeds / clearingPrice`, pool
-opens at the clearing price) and `minimumRaise` cancels with full
-refunds below it. Demo config: 200,000 SEAL auction supply,
-minimumRaise 2.6 tBNB, cap 100,000/address, ticket 0.02, reserve
-5e-6 BNB/token. Bids 1.47/1.2/0.9 tBNB (each inside the 100x-ticket
-bound of 2 tBNB) at maxPrices 20/18/15e-6 clear within 0.1% below
-15e-6, payments/proceeds ~= 3.0 tBNB, derived poolToken ~= 200,000,
-total supply 400,000. Floor = $750 x 400k/200k = $1,500 => 2.5 tBNB
-minimum poolQuote < 3.0 proceeds. (Earlier preset-pool demo needed
-only 2.2 tBNB; that config is gone with the preset.)
+- Quote: Flap BSC-testnet test USD/USDT
+  `0x190C989D5665a0e404B444b53CAE9AbCfb600157` — mintable from the
+  official faucet, **no real value**. Demo bids are therefore not
+  capital at risk; the demo proves the mechanism and the Portal
+  integration, not market demand.
+- Proceeds target: **3,000 test USD**. Portal creation floor **1,500**;
+  graduation floor **3,000** at 50% pool share.
+- tBNB is needed only for gas + the 0.005 salt-lock fee: estimated
+  ~0.0065 tBNB total at 0.1 gwei, 0.02 tBNB as a safe reserve. The
+  deployer holds 0.1 tBNB, so **gas is sufficient**.
+- Native mode remains supported, but still requires the full BNB/tBNB
+  quote amount to meet the Portal floors — that is what the old
+  ~3.75 tBNB figure was for. It does not apply to this demo.
+- ERC20 quote scope: plain Portal-enabled 18-decimal tokens only.
+  Fee-on-transfer quotes are rejected by balance-delta checks at
+  ticket/bid payment; rebasing/paused/blacklist-capable tokens are not
+  supported (a rebase or freeze mid-auction can break accounting or
+  lock refunds).
+
+## Addresses / config
+
+- Portal: `0x000042108465206185A077Edc3F3fd2b49060000` (chain 97),
+  probed live 2026-12-18: `SALT_LOCK_FEE = 0.005`, creation not paused
+  (`featureFlags = 0`).
+- Deployer (testnet-only key in `../.env.testnet`, gitignored, chmod
+  600): `0x731b992182Cca7e7acD7Fa8fbcd19CfDD64117a1`, holding 0.1 tBNB
+  (verify live before any deployment attempt).
+- Demo config + status live in `bsc-testnet.json` (`status:
+  NOT_DEPLOYED`, no txs recorded). The live run — factory deploy,
+  launcher creation via the Portal, commit/reveal/finalize/launch/claim
+  in test USD, recording token/pool/LP + tx hashes — has **not** been
+  executed yet and still needs final approval before it runs.
 
 ## Vanity salt (mined, unused)
 
@@ -46,18 +56,18 @@ only 2.2 tBNB; that config is gone with the preset.)
   `0x7777c57ff7dc441c1715b2e36fa581c48b782222`. `getSaltLock(salt)` =
   locker 0x0, unused; predicted token has no code.
 
-## Faucet attempts 2026-12-18 (all insufficient / gated)
+## Historical note: why the old plan needed 3.75 tBNB
 
-- BNB Chain official (WS `wss://testnet.bnbchain.org/faucet-smart/api`):
-  exact error `insufficient BNB on BSC mainnet (require >=0.002BNB)`;
-  also hCaptcha. Drip 0.3/day even if eligible.
-- QuickNode: page states small mainnet balance required; 12h cooldown.
-- Chainstack: API key + 0.08 ETH mainnet history; tops up to 0.5.
-- thirdweb: 0.01 tBNB/day, wallet connect + sign-in.
-- Terra Wallet: 0.005 tBNB, Turnstile, pool "opens when funded".
-- faucets.dev: 0.3 tBNB but requires 0.001 ETH mainnet + Turnstile.
-- Pinky / Zalalena: hCaptcha-gated, small drips.
-- Even stacking every eligible drip is far below the 2.5 tBNB floor.
+The pre-pivot demo quoted in native tBNB, so the Portal creation floor
+($750 x totalSupply/poolToken ≈ $1,500 of pool quote at 50% pool share,
+≈2.5 tBNB at the probed $600 testnet quote price) plus bids/tickets
+and gas required ~3.75 tBNB upfront, and no realistic full-free faucet
+path reached that (official faucet requires mainnet BNB + hCaptcha,
+0.3/day; other faucets are gated or far smaller — checked 2026-12-18).
+An allocation request was sent to the official BNB Hack group that day.
+The dual-quote pivot makes that request unnecessary for the demo; no
+further organizer follow-up is planned. Faucet detail is kept in git
+history / QA report, not repeated here.
 
 ## Explorer verification
 
@@ -69,8 +79,8 @@ after deployment. Not done yet (nothing deployed).
 ## Tests
 
 `node test/run-tests.mjs` 13/13, `node test/run-portal-tests.mjs` 4/4,
-`node dashboard/test-dashboard.mjs` 14/14, `node test/fuzz-clearing.mjs`
+`node dashboard/test-dashboard.mjs` 15/15, `node test/fuzz-clearing.mjs`
 5,000 model + 60 differential auctions, and
 `FORK_BLOCK=149161960 node test/run-fork-portal-tests.mjs` 4/4 against
 the real Portal (read-only RPC; evidence `FORK-EVIDENCE-2026-12-18.json`).
-Funding options: `FUNDING-OPTIONS.md`.
+Funding note: `FUNDING-OPTIONS.md`.

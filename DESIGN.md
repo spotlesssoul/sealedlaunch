@@ -6,6 +6,20 @@ its own rules before any token exists, then hands the proceeds to the
 Flap Portal (`0x000042108465206185A077Edc3F3fd2b49060000`, BNB Chain /
 BSC Testnet), which creates the token and seeds the pool.
 
+**Dual-quote (pivot approved 2026-12-18):** `quoteToken = address(0)`
+means the quote is native BNB; otherwise the quote is an 18-decimal
+ERC20 enabled in the Portal. Ticket, bids, payments, refunds and
+proceeds are denominated in the quote; all amounts below are quote
+units. The planned live demo uses Flap's BSC-testnet test USD/USDT
+(`0x190C989D5665a0e404B444b53CAE9AbCfb600157`, mintable from the official
+faucet, no real value) with a 3,000 test USD proceeds target — Portal
+creation floor 1,500, graduation floor 3,000 at 50% pool share. tBNB is
+then only gas + the 0.005 salt-lock fee (est. ~0.0065 tBNB at 0.1 gwei;
+0.02 safe reserve; deployer holds 0.1 tBNB, so gas is sufficient). Demo
+bids are mintable test tokens, not capital at risk — the demo proves
+mechanism + Portal integration, not demand. Not deployed live, not
+submitted.
+
 This document is the explicit mechanism definition the code implements.
 Where prose and code disagree, that is a bug in one of them — the fuzz
 campaign (`test/fuzz-clearing.mjs`) differential-tests the clearing
@@ -15,8 +29,9 @@ definition below against the contract.
 
 - **Private during commit:** bid size and maximum price. On-chain there
   is only a domain-separated commitment hash and a fixed-denomination
-  ticket deposit. The ticket is fixed precisely so `msg.value` cannot
-  leak the bid.
+  ticket deposit in the quote asset. The ticket is fixed precisely so
+  the amount paid at commit (`msg.value` in native mode, the ERC20
+  transfer in token mode) cannot leak the bid.
 - **Visible:** participant addresses and the fact of participation.
 - **Bids become public at reveal.** Not anonymous participation, not
   anti-Sybil: multi-wallet participation remains possible; it is only
@@ -44,12 +59,15 @@ commitment = keccak256(abi.encode(
 
 ## Phases and bounds
 
-1. **Commit** — `commit(bytes32)` paying exactly `ticketDeposit`.
-   One commit per address, at most 200 participants. Commits close
-   before reveals open: nobody can bid after seeing another bid.
+1. **Commit** — `commit(bytes32)` paying exactly `ticketDeposit` in the
+   quote (native value, or ERC20 pulled via allowance). One commit per
+   address, at most 200 participants. Commits close before reveals
+   open: nobody can bid after seeing another bid.
 2. **Reveal** — `reveal(bid, maxPrice, salt)` paying the bid in full
-   (`msg.value == bid`, ticket already deposited). Underfunded reveals
-   revert; a giant unfunded commit cannot distort clearing.
+   (native: `msg.value == bid`; ERC20: received amount verified by
+   balance delta — fee-on-transfer quote tokens are thereby rejected;
+   ticket already deposited). Underfunded reveals revert; a giant
+   unfunded commit cannot distort clearing.
    - **Last-revealer abort bound (Medium 3):** `bid <= 100 * ticket`.
      Reveal is sequential, so the last participant can abstain after
      seeing other bids. That option is *bounded, not eliminated*:
@@ -63,7 +81,7 @@ commitment = keccak256(abi.encode(
 
 ## Clearing definition (Medium 4 — explicit)
 
-For revealed bidder *i* and price *p* (wei per whole token):
+For revealed bidder *i* and price *p* (quote base units, 1e18-scaled, per whole token):
 
 ```
 demand_i(p) = 0                                  if maxPrice_i < p
@@ -75,7 +93,7 @@ demand_i(p) = 0                                  if maxPrice_i < p
   **0.1% relative tolerance** (binary search stops when
   `hi - lo <= lo / 1000`). Clearing is therefore never above the exact
   highest covering price and never more than 0.1% below it.
-  Exact-integer search over wei prices would need ~60 demand
+  Exact-integer search over base-unit prices would need ~60 demand
   evaluations and dominate finalize gas; the tolerance is part of the
   definition, not an implementation detail.
 - **Undersubscribed** (demand at reserve does not exceed supply):
@@ -115,11 +133,11 @@ demand_i(p) = 0                                  if maxPrice_i < p
   can `cancelExpiredLaunch()`. Participants who already claimed the
   partial refund recover the remaining `payment`; total per
   participant is exactly a full refund, never double-paid.
-- Refunds are pull-based and can be directed to a chosen recipient
-  (`claimRefundTo`), so a participant contract that rejects ETH can
-  recover to an accepting address, and one rejecting recipient can
-  never block anyone else's refund or a third-party cancellation
-  (regression-tested, including reentrancy).
+- Refunds are pull-based, in the quote asset, and can be directed to a
+  chosen recipient (`claimRefundTo`), so a participant contract that
+  rejects the transfer can recover to an accepting address, and one
+  rejecting recipient can never block anyone else's refund or a
+  third-party cancellation (regression-tested, including reentrancy).
 
 ## Launch and pool opening price (High 1 — closed)
 
@@ -182,5 +200,15 @@ proceeds. That cost/UX note is part of the design, stated honestly.
   to the visible participant address.
 - Sybil slot-filling at ticket cost (above); last-revealer abort
   bounded, not eliminated (above).
-- Live testnet demo is blocked on deployer funding — see
-  `deployments/FUNDING-OPTIONS.md`.
+- Quote-token scope: only plain Portal-enabled 18-decimal ERC20s.
+  Fee-on-transfer quotes are rejected by the balance-delta check;
+  rebasing, paused, or blacklist-capable tokens are **not supported** —
+  a rebase or a freeze/blacklist hitting the Launcher mid-auction can
+  break the accounting invariant or lock refunds. Native mode
+  (`address(0)`) still requires the full BNB/tBNB quote amount to meet
+  the Portal floors; the test-USD demo avoids that only because its
+  quote is mintable testnet token with no value.
+- Live testnet demo is planned in test USD and gas-sufficient (former
+  ~3.75 tBNB native-only funding requirement removed by the dual-quote
+  pivot) — see `deployments/FUNDING-OPTIONS.md`. Not deployed live,
+  not submitted.

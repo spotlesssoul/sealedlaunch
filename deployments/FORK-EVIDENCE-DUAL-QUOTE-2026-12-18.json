@@ -1,0 +1,1740 @@
+{
+  "rpc": "https://bsc-testnet-rpc.publicnode.com",
+  "chainId": 97,
+  "pinnedBlock": "149161960",
+  "pinnedBlockHash": "0xbf8d70ba86d1bfb62e7ec2263c6896cae8b5dae357d817c556565b2ae75e497e",
+  "pinnedTimestamp": "1797582640",
+  "portal": "0x000042108465206185A077Edc3F3fd2b49060000",
+  "scenarios": [
+    {
+      "name": "happy path: demo config vs real Portal",
+      "assertions": [
+        {
+          "label": "SALT_LOCK_FEE == 0.005 (5000000000000000 == 5000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "featureFlags == 0 (creation not paused) (0 == 0)",
+          "ok": true
+        },
+        {
+          "label": "native quote config enabled (1 == 1)",
+          "ok": true
+        },
+        {
+          "label": "factory not enabled (testnet) (0 == 0)",
+          "ok": true
+        },
+        {
+          "label": "factory multiplier 10000 bps (10000 == 10000)",
+          "ok": true
+        },
+        {
+          "label": "factorySpecVersion (lf-v1 == lf-v1)",
+          "ok": true
+        },
+        {
+          "label": "Portal.newLauncher succeeds: custom selector 0x00000000 data 0x000000000000000000000000b82d3e98e58d9bd889cd35f5f2bb3bb3f4723d6e",
+          "ok": true
+        },
+        {
+          "label": "Portal record points at factory (0xae8591c27d49f46661a5116efb823d0b3a5db37d == 0xae8591c27d49f46661a5116efb823d0b3a5db37d)",
+          "ok": true
+        },
+        {
+          "label": "salt locker == launcher (0xb82d3e98e58d9bd889cd35f5f2bb3bb3f4723d6e == 0xb82d3e98e58d9bd889cd35f5f2bb3bb3f4723d6e)",
+          "ok": true
+        },
+        {
+          "label": "salt not yet used (0 == 0)",
+          "ok": true
+        },
+        {
+          "label": "description name (Sealed Launch == Sealed Launch)",
+          "ok": true
+        },
+        {
+          "label": "auction not cancelled (0 == 0)",
+          "ok": true
+        },
+        {
+          "label": "proceeds >= minimumRaise",
+          "ok": true
+        },
+        {
+          "label": "launchTaxTokenV2 via factory.launchAuction: empty revert data",
+          "ok": true
+        },
+        {
+          "label": "token == CREATE2 prediction (ends 7777) (0xb50124b87c5c8b5475f22895670e8bee962f7777 == 0xb50124b87c5c8b5475f22895670e8bee962f7777)",
+          "ok": true
+        },
+        {
+          "label": "poolToken == proceeds*1e18/clearingPrice (199999999999999999866579 == 199999999999999999866579)",
+          "ok": true
+        },
+        {
+          "label": "totalSupply == auctionSupply + poolToken (399999999999999999866579 == 399999999999999999866579)",
+          "ok": true
+        },
+        {
+          "label": "pool opening price == clearing price within 1e-12 relative",
+          "ok": true
+        },
+        {
+          "label": "token name (Sealed Launch == Sealed Launch)",
+          "ok": true
+        },
+        {
+          "label": "token symbol (SEAL == SEAL)",
+          "ok": true
+        },
+        {
+          "label": "token totalSupply (399999999999999999866579 == 399999999999999999866579)",
+          "ok": true
+        },
+        {
+          "label": "token buyTaxRate readback (300 == 300)",
+          "ok": true
+        },
+        {
+          "label": "token sellTaxRate readback (500 == 500)",
+          "ok": true
+        },
+        {
+          "label": "token antiFarmerDuration readback (86400 == 86400)",
+          "ok": true
+        },
+        {
+          "label": "token mainPool == pool (0x768b180f12c25bad237ecd10034d22d0434747ca == 0x768b180f12c25bad237ecd10034d22d0434747ca)",
+          "ok": true
+        },
+        {
+          "label": "token owner == Portal (0x000042108465206185a077edc3f3fd2b49060000 == 0x000042108465206185a077edc3f3fd2b49060000)",
+          "ok": true
+        },
+        {
+          "label": "packed taxEnd - launchTime == taxDuration (2592000 == 2592000)",
+          "ok": true
+        },
+        {
+          "label": "packed antiFarmerEnd - launchTime == antiFarmerDuration (86400 == 86400)",
+          "ok": true
+        },
+        {
+          "label": "distribution pulled in full (auction supply in launcher) (200000000000000000000000 == 200000000000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "pool holds poolToken (199999999999999999866579 == 199999999999999999866579)",
+          "ok": true
+        },
+        {
+          "label": "Portal holds no token (0 == 0)",
+          "ok": true
+        },
+        {
+          "label": "creator holds no token before leftover (creatorBuyQuote == 0) (0 == 0)",
+          "ok": true
+        },
+        {
+          "label": "distribution allowance fully pulled (0 == 0)",
+          "ok": true
+        },
+        {
+          "label": "pair contains launched token (true == true)",
+          "ok": true
+        },
+        {
+          "label": "pair quote reserve == proceeds (2998046874999999998 == 2998046874999999998)",
+          "ok": true
+        },
+        {
+          "label": "pair token reserve == poolToken (199999999999999999866579 == 199999999999999999866579)",
+          "ok": true
+        },
+        {
+          "label": "all LP burned (dead + minimum liquidity) (774344480835241699212 == 774344480835241699212)",
+          "ok": true
+        },
+        {
+          "label": "creator holds no LP (0 == 0)",
+          "ok": true
+        },
+        {
+          "label": "salt marked used after launch (1 == 1)",
+          "ok": true
+        },
+        {
+          "label": "claimTokens bidder 0",
+          "ok": true
+        },
+        {
+          "label": "claimed == allocation bidder 0 (82352941176470588235294 == 82352941176470588235294)",
+          "ok": true
+        },
+        {
+          "label": "claimRefund bidder 0",
+          "ok": true
+        },
+        {
+          "label": "claimTokens bidder 1",
+          "ok": true
+        },
+        {
+          "label": "claimed == allocation bidder 1 (67226890756302521008403 == 67226890756302521008403)",
+          "ok": true
+        },
+        {
+          "label": "claimRefund bidder 1",
+          "ok": true
+        },
+        {
+          "label": "claimTokens bidder 2",
+          "ok": true
+        },
+        {
+          "label": "claimed == allocation bidder 2 (50420168067226890756302 == 50420168067226890756302)",
+          "ok": true
+        },
+        {
+          "label": "claimRefund bidder 2",
+          "ok": true
+        },
+        {
+          "label": "claimLeftover",
+          "ok": true
+        },
+        {
+          "label": "launcher token balance drained (0 == 0)",
+          "ok": true
+        },
+        {
+          "label": "second launch reverts",
+          "ok": true
+        }
+      ],
+      "measured": {
+        "quotePriceUsd": "600",
+        "factory": "0xae8591c27d49f46661a5116efb823d0b3a5db37d",
+        "factoryDeployGas": "1253409",
+        "launcher": "0xb82d3e98e58d9bd889cd35f5f2bb3bb3f4723d6e",
+        "newLauncherGas": "593160",
+        "descriptionPoolTokenRatio": "722222222222222222",
+        "clearingPrice": "14990234375000",
+        "proceeds": "2998046874999999998",
+        "totalAllocated": "199999999999999999999999",
+        "launchGas": "4395048",
+        "launchLogs": 35,
+        "token": "0xb50124b87c5c8b5475f22895670e8bee962f7777",
+        "pool": "0x768b180f12c25bad237ecd10034d22d0434747ca",
+        "poolToken": "199999999999999999866579",
+        "totalSupply": "399999999999999999866579",
+        "openingPrice": "14990234375000",
+        "quoteToken": "0xae13d989dac2f0debff460ac112a837c89baa7cd",
+        "launchTime": "1797583040",
+        "tokenSlot6": "0x6b264240000000006b4c7dc00101f4012c02",
+        "lpTotalSupply": "774344480835241699212",
+        "lpBurnedDead": "774344480835241698212",
+        "lpMinimumLiquidity": "1000",
+        "creatorLeftover": "1",
+        "secondLaunchRevert": "custom selector 0xcfa6d878 data 0xcfa6d878"
+      },
+      "rpcReads": {
+        "account": 30,
+        "storage": 38
+      },
+      "fetchedContracts": [
+        {
+          "address": "0x000042108465206185a077edc3f3fd2b49060000",
+          "balance": "10000000000000000",
+          "nonce": "1063",
+          "codeBytes": 2787,
+          "codeHash": "0xf5a9ead14a31547414737df131df22891bd5f2ddd144196d8c99b6c2c5cb8a73"
+        },
+        {
+          "address": "0x01687f8dcd67a5add79bafad00a4fe126c4ad617",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 15842,
+          "codeHash": "0x19fe23a268fd741a5c635e82dec23a2ca63397820d42ea59d0aee9c3099cd3d4"
+        },
+        {
+          "address": "0x13fd00f3eb639d08a86311240ca09007e8698a3b",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 12119,
+          "codeHash": "0x432dac311f5b7f5e31cd67ad77aa73de3d32a85d3975de7ba32500c8bb1e2fe2"
+        },
+        {
+          "address": "0x17c081621a3f0837ad73ff66bfa6c634bb0496f6",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 739,
+          "codeHash": "0x94a8abfa710cc05f1e990472c04af10edc13faa52d4e6ebfe122d960f4a6b655"
+        },
+        {
+          "address": "0x1918b818cb7b175b23e643660da77ca827b74d14",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 19040,
+          "codeHash": "0x0daea055c1425bf1cc579ad62fcb8520463a6aff73163f5322916d4f544cbbe9"
+        },
+        {
+          "address": "0x2c24809e185cc413060c0fb6f1d87fb0acfae1d1",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 6009,
+          "codeHash": "0x8933418b2e1e54ac568546903eee2dbce1669fd26556f7f6ad0e04ccef87e91e"
+        },
+        {
+          "address": "0x2ce9e4a3e35124bfa2642ea5486a437908d16c9b",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 9342,
+          "codeHash": "0xa5305c705cdf9c137557dae4fdb2c151550fc84adb8c695893adbb6d3bb2c323"
+        },
+        {
+          "address": "0x5cfbe713d070e87f67d1bc84312b7eb8fe4f2b5e",
+          "balance": "0",
+          "nonce": "2",
+          "codeBytes": 2840,
+          "codeHash": "0x0bf9e19e3338c64927d945e74e5f4c64bf47bf8cc524972feaa65ba40b2aa78b"
+        },
+        {
+          "address": "0x63c87f7168c85c526e5523d7a854f45b51b83307",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 21463,
+          "codeHash": "0x3ea5c8ecc2d666abe7fe2ad3b741440066d9ef89da14a991ea2444ed74ebbb91"
+        },
+        {
+          "address": "0x6725f303b657a9451d8ba641348b6761a6cc7a17",
+          "balance": "0",
+          "nonce": "378268",
+          "codeBytes": 10792,
+          "codeHash": "0x36c7ba456c3a96dd2533d77851ff273705972236486ce2421495e55633d5522a"
+        },
+        {
+          "address": "0x7777c57ff7dc441c1715b2e36fa581c48b782222",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 15647,
+          "codeHash": "0x6e41a2d987cf8c53db2ca7199f22d10d6eb3f395e5b96a3a13093487bb60674c"
+        },
+        {
+          "address": "0x886febc9766c0c2173d0cc094a4cdfa0b057924b",
+          "balance": "0",
+          "nonce": "2",
+          "codeBytes": 15220,
+          "codeHash": "0xb4bbb5af1f5be545cec2b734f0b22be931a43a6ff71863eec9a06bb98284b6b2"
+        },
+        {
+          "address": "0x8a1700363fcf7b932b6b9b30e6171649d87b5ca8",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 9330,
+          "codeHash": "0xaa30d48d24dd528aecad0f1b2a898bf3e240e9fe3cd2c6a2c4e986a4265bf730"
+        },
+        {
+          "address": "0x910fb69c2a968d1b7fc6061a9e424b60efb5164e",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 13209,
+          "codeHash": "0x0bd07bf4111d20b2b86a463ef6d39b9b504b282db1f63aed34ddc67ef37c379c"
+        },
+        {
+          "address": "0x9e306054128eb940b200891761c8b01d9f625ff4",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 7368,
+          "codeHash": "0xbb8a9c2b195eb960329746199d41f5bc069858f67b3678a10462c158c95a18cf"
+        },
+        {
+          "address": "0xaafea3966586b514dde002c9182f70fa57351845",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 12379,
+          "codeHash": "0x310733f3ee69801c3819fea911bc7e8eb9566dfd576953781e47351c53356669"
+        },
+        {
+          "address": "0xad40b6bdb1f6ce3e481dda46c653c9f279ab317d",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 6555,
+          "codeHash": "0x4da752455b20885b7f221283a222ba4fb812e8bf1fa76a97b112b1196e5ec8e5"
+        },
+        {
+          "address": "0xae13d989dac2f0debff460ac112a837c89baa7cd",
+          "balance": "277624738319529131914761",
+          "nonce": "1",
+          "codeBytes": 3124,
+          "codeHash": "0xb7d84205eaaf83ce7b3940c6beaad6d22790255e34a9a2b486aa8cdfff118fe6"
+        },
+        {
+          "address": "0xc2e137bd12b39c11b90127854930addc4526d4fd",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 4634,
+          "codeHash": "0x43dc3d2ccb687c63e2435c04e116b664dbe13829ea2cac80be922fe53f846e2d"
+        },
+        {
+          "address": "0xc962fab440dea89bd6b8a5caf6778ffee2720837",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 21299,
+          "codeHash": "0xc3882d4d65e0244ba3040691bed8e9f651fba4d59830ec0d03f66d1ba53da7cc"
+        },
+        {
+          "address": "0xd481d988273ec496ec938d5fa3c6d8bc951f6e6f",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 739,
+          "codeHash": "0x94a8abfa710cc05f1e990472c04af10edc13faa52d4e6ebfe122d960f4a6b655"
+        },
+        {
+          "address": "0xe2179aebc4831df461e8362fc37eea6414cecae7",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 7649,
+          "codeHash": "0xa90b585d2833195bc8fdbc8ef46e7445e6b534803db24c2cba4942a839454f38"
+        }
+      ]
+    },
+    {
+      "name": "tax boundary: 1000/1000 bps, anti-farmer 7d, tax 90d vs real Portal",
+      "assertions": [
+        {
+          "label": "SALT_LOCK_FEE == 0.005 (5000000000000000 == 5000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "featureFlags == 0 (creation not paused) (0 == 0)",
+          "ok": true
+        },
+        {
+          "label": "native quote config enabled (1 == 1)",
+          "ok": true
+        },
+        {
+          "label": "factory not enabled (testnet) (0 == 0)",
+          "ok": true
+        },
+        {
+          "label": "factory multiplier 10000 bps (10000 == 10000)",
+          "ok": true
+        },
+        {
+          "label": "factorySpecVersion (lf-v1 == lf-v1)",
+          "ok": true
+        },
+        {
+          "label": "Portal.newLauncher succeeds: custom selector 0x00000000 data 0x000000000000000000000000b82d3e98e58d9bd889cd35f5f2bb3bb3f4723d6e",
+          "ok": true
+        },
+        {
+          "label": "Portal record points at factory (0xae8591c27d49f46661a5116efb823d0b3a5db37d == 0xae8591c27d49f46661a5116efb823d0b3a5db37d)",
+          "ok": true
+        },
+        {
+          "label": "salt locker == launcher (0xb82d3e98e58d9bd889cd35f5f2bb3bb3f4723d6e == 0xb82d3e98e58d9bd889cd35f5f2bb3bb3f4723d6e)",
+          "ok": true
+        },
+        {
+          "label": "salt not yet used (0 == 0)",
+          "ok": true
+        },
+        {
+          "label": "description name (Sealed Launch == Sealed Launch)",
+          "ok": true
+        },
+        {
+          "label": "auction not cancelled (0 == 0)",
+          "ok": true
+        },
+        {
+          "label": "proceeds >= minimumRaise",
+          "ok": true
+        },
+        {
+          "label": "launchTaxTokenV2 via factory.launchAuction: empty revert data",
+          "ok": true
+        },
+        {
+          "label": "token == CREATE2 prediction (ends 7777) (0xb50124b87c5c8b5475f22895670e8bee962f7777 == 0xb50124b87c5c8b5475f22895670e8bee962f7777)",
+          "ok": true
+        },
+        {
+          "label": "poolToken == proceeds*1e18/clearingPrice (199999999999999999866579 == 199999999999999999866579)",
+          "ok": true
+        },
+        {
+          "label": "totalSupply == auctionSupply + poolToken (399999999999999999866579 == 399999999999999999866579)",
+          "ok": true
+        },
+        {
+          "label": "pool opening price == clearing price within 1e-12 relative",
+          "ok": true
+        },
+        {
+          "label": "token name (Sealed Launch == Sealed Launch)",
+          "ok": true
+        },
+        {
+          "label": "token symbol (SEAL == SEAL)",
+          "ok": true
+        },
+        {
+          "label": "token totalSupply (399999999999999999866579 == 399999999999999999866579)",
+          "ok": true
+        },
+        {
+          "label": "token buyTaxRate readback (1000 == 1000)",
+          "ok": true
+        },
+        {
+          "label": "token sellTaxRate readback (1000 == 1000)",
+          "ok": true
+        },
+        {
+          "label": "token antiFarmerDuration readback (604800 == 604800)",
+          "ok": true
+        },
+        {
+          "label": "token mainPool == pool (0x768b180f12c25bad237ecd10034d22d0434747ca == 0x768b180f12c25bad237ecd10034d22d0434747ca)",
+          "ok": true
+        },
+        {
+          "label": "token owner == Portal (0x000042108465206185a077edc3f3fd2b49060000 == 0x000042108465206185a077edc3f3fd2b49060000)",
+          "ok": true
+        },
+        {
+          "label": "packed taxEnd - launchTime == taxDuration (7776000 == 7776000)",
+          "ok": true
+        },
+        {
+          "label": "packed antiFarmerEnd - launchTime == antiFarmerDuration (604800 == 604800)",
+          "ok": true
+        },
+        {
+          "label": "distribution pulled in full (auction supply in launcher) (200000000000000000000000 == 200000000000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "pool holds poolToken (199999999999999999866579 == 199999999999999999866579)",
+          "ok": true
+        },
+        {
+          "label": "Portal holds no token (0 == 0)",
+          "ok": true
+        },
+        {
+          "label": "creator holds no token before leftover (creatorBuyQuote == 0) (0 == 0)",
+          "ok": true
+        },
+        {
+          "label": "distribution allowance fully pulled (0 == 0)",
+          "ok": true
+        },
+        {
+          "label": "pair contains launched token (true == true)",
+          "ok": true
+        },
+        {
+          "label": "pair quote reserve == proceeds (2998046874999999998 == 2998046874999999998)",
+          "ok": true
+        },
+        {
+          "label": "pair token reserve == poolToken (199999999999999999866579 == 199999999999999999866579)",
+          "ok": true
+        },
+        {
+          "label": "all LP burned (dead + minimum liquidity) (774344480835241699212 == 774344480835241699212)",
+          "ok": true
+        },
+        {
+          "label": "creator holds no LP (0 == 0)",
+          "ok": true
+        },
+        {
+          "label": "salt marked used after launch (1 == 1)",
+          "ok": true
+        },
+        {
+          "label": "claimTokens bidder 0",
+          "ok": true
+        },
+        {
+          "label": "claimed == allocation bidder 0 (82352941176470588235294 == 82352941176470588235294)",
+          "ok": true
+        },
+        {
+          "label": "claimRefund bidder 0",
+          "ok": true
+        },
+        {
+          "label": "claimTokens bidder 1",
+          "ok": true
+        },
+        {
+          "label": "claimed == allocation bidder 1 (67226890756302521008403 == 67226890756302521008403)",
+          "ok": true
+        },
+        {
+          "label": "claimRefund bidder 1",
+          "ok": true
+        },
+        {
+          "label": "claimTokens bidder 2",
+          "ok": true
+        },
+        {
+          "label": "claimed == allocation bidder 2 (50420168067226890756302 == 50420168067226890756302)",
+          "ok": true
+        },
+        {
+          "label": "claimRefund bidder 2",
+          "ok": true
+        },
+        {
+          "label": "claimLeftover",
+          "ok": true
+        },
+        {
+          "label": "launcher token balance drained (0 == 0)",
+          "ok": true
+        },
+        {
+          "label": "second launch reverts",
+          "ok": true
+        }
+      ],
+      "measured": {
+        "quotePriceUsd": "600",
+        "factory": "0xae8591c27d49f46661a5116efb823d0b3a5db37d",
+        "factoryDeployGas": "1253409",
+        "launcher": "0xb82d3e98e58d9bd889cd35f5f2bb3bb3f4723d6e",
+        "newLauncherGas": "593160",
+        "descriptionPoolTokenRatio": "722222222222222222",
+        "clearingPrice": "14990234375000",
+        "proceeds": "2998046874999999998",
+        "totalAllocated": "199999999999999999999999",
+        "launchGas": "4395068",
+        "launchLogs": 35,
+        "token": "0xb50124b87c5c8b5475f22895670e8bee962f7777",
+        "pool": "0x768b180f12c25bad237ecd10034d22d0434747ca",
+        "poolToken": "199999999999999999866579",
+        "totalSupply": "399999999999999999866579",
+        "openingPrice": "14990234375000",
+        "quoteToken": "0xae13d989dac2f0debff460ac112a837c89baa7cd",
+        "launchTime": "1797583040",
+        "tokenSlot6": "0x6b2e2b40000000006b9b97c00103e803e802",
+        "lpTotalSupply": "774344480835241699212",
+        "lpBurnedDead": "774344480835241698212",
+        "lpMinimumLiquidity": "1000",
+        "creatorLeftover": "1",
+        "secondLaunchRevert": "custom selector 0xcfa6d878 data 0xcfa6d878"
+      },
+      "rpcReads": {
+        "account": 30,
+        "storage": 38
+      },
+      "fetchedContracts": [
+        {
+          "address": "0x000042108465206185a077edc3f3fd2b49060000",
+          "balance": "10000000000000000",
+          "nonce": "1063",
+          "codeBytes": 2787,
+          "codeHash": "0xf5a9ead14a31547414737df131df22891bd5f2ddd144196d8c99b6c2c5cb8a73"
+        },
+        {
+          "address": "0x01687f8dcd67a5add79bafad00a4fe126c4ad617",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 15842,
+          "codeHash": "0x19fe23a268fd741a5c635e82dec23a2ca63397820d42ea59d0aee9c3099cd3d4"
+        },
+        {
+          "address": "0x13fd00f3eb639d08a86311240ca09007e8698a3b",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 12119,
+          "codeHash": "0x432dac311f5b7f5e31cd67ad77aa73de3d32a85d3975de7ba32500c8bb1e2fe2"
+        },
+        {
+          "address": "0x17c081621a3f0837ad73ff66bfa6c634bb0496f6",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 739,
+          "codeHash": "0x94a8abfa710cc05f1e990472c04af10edc13faa52d4e6ebfe122d960f4a6b655"
+        },
+        {
+          "address": "0x1918b818cb7b175b23e643660da77ca827b74d14",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 19040,
+          "codeHash": "0x0daea055c1425bf1cc579ad62fcb8520463a6aff73163f5322916d4f544cbbe9"
+        },
+        {
+          "address": "0x2c24809e185cc413060c0fb6f1d87fb0acfae1d1",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 6009,
+          "codeHash": "0x8933418b2e1e54ac568546903eee2dbce1669fd26556f7f6ad0e04ccef87e91e"
+        },
+        {
+          "address": "0x2ce9e4a3e35124bfa2642ea5486a437908d16c9b",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 9342,
+          "codeHash": "0xa5305c705cdf9c137557dae4fdb2c151550fc84adb8c695893adbb6d3bb2c323"
+        },
+        {
+          "address": "0x5cfbe713d070e87f67d1bc84312b7eb8fe4f2b5e",
+          "balance": "0",
+          "nonce": "2",
+          "codeBytes": 2840,
+          "codeHash": "0x0bf9e19e3338c64927d945e74e5f4c64bf47bf8cc524972feaa65ba40b2aa78b"
+        },
+        {
+          "address": "0x63c87f7168c85c526e5523d7a854f45b51b83307",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 21463,
+          "codeHash": "0x3ea5c8ecc2d666abe7fe2ad3b741440066d9ef89da14a991ea2444ed74ebbb91"
+        },
+        {
+          "address": "0x6725f303b657a9451d8ba641348b6761a6cc7a17",
+          "balance": "0",
+          "nonce": "378268",
+          "codeBytes": 10792,
+          "codeHash": "0x36c7ba456c3a96dd2533d77851ff273705972236486ce2421495e55633d5522a"
+        },
+        {
+          "address": "0x7777c57ff7dc441c1715b2e36fa581c48b782222",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 15647,
+          "codeHash": "0x6e41a2d987cf8c53db2ca7199f22d10d6eb3f395e5b96a3a13093487bb60674c"
+        },
+        {
+          "address": "0x886febc9766c0c2173d0cc094a4cdfa0b057924b",
+          "balance": "0",
+          "nonce": "2",
+          "codeBytes": 15220,
+          "codeHash": "0xb4bbb5af1f5be545cec2b734f0b22be931a43a6ff71863eec9a06bb98284b6b2"
+        },
+        {
+          "address": "0x8a1700363fcf7b932b6b9b30e6171649d87b5ca8",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 9330,
+          "codeHash": "0xaa30d48d24dd528aecad0f1b2a898bf3e240e9fe3cd2c6a2c4e986a4265bf730"
+        },
+        {
+          "address": "0x910fb69c2a968d1b7fc6061a9e424b60efb5164e",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 13209,
+          "codeHash": "0x0bd07bf4111d20b2b86a463ef6d39b9b504b282db1f63aed34ddc67ef37c379c"
+        },
+        {
+          "address": "0x9e306054128eb940b200891761c8b01d9f625ff4",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 7368,
+          "codeHash": "0xbb8a9c2b195eb960329746199d41f5bc069858f67b3678a10462c158c95a18cf"
+        },
+        {
+          "address": "0xaafea3966586b514dde002c9182f70fa57351845",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 12379,
+          "codeHash": "0x310733f3ee69801c3819fea911bc7e8eb9566dfd576953781e47351c53356669"
+        },
+        {
+          "address": "0xad40b6bdb1f6ce3e481dda46c653c9f279ab317d",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 6555,
+          "codeHash": "0x4da752455b20885b7f221283a222ba4fb812e8bf1fa76a97b112b1196e5ec8e5"
+        },
+        {
+          "address": "0xae13d989dac2f0debff460ac112a837c89baa7cd",
+          "balance": "277624738319529131914761",
+          "nonce": "1",
+          "codeBytes": 3124,
+          "codeHash": "0xb7d84205eaaf83ce7b3940c6beaad6d22790255e34a9a2b486aa8cdfff118fe6"
+        },
+        {
+          "address": "0xc2e137bd12b39c11b90127854930addc4526d4fd",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 4634,
+          "codeHash": "0x43dc3d2ccb687c63e2435c04e116b664dbe13829ea2cac80be922fe53f846e2d"
+        },
+        {
+          "address": "0xc962fab440dea89bd6b8a5caf6778ffee2720837",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 21299,
+          "codeHash": "0xc3882d4d65e0244ba3040691bed8e9f651fba4d59830ec0d03f66d1ba53da7cc"
+        },
+        {
+          "address": "0xd481d988273ec496ec938d5fa3c6d8bc951f6e6f",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 739,
+          "codeHash": "0x94a8abfa710cc05f1e990472c04af10edc13faa52d4e6ebfe122d960f4a6b655"
+        },
+        {
+          "address": "0xe2179aebc4831df461e8362fc37eea6414cecae7",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 7649,
+          "codeHash": "0xa90b585d2833195bc8fdbc8ef46e7445e6b534803db24c2cba4942a839454f38"
+        }
+      ]
+    },
+    {
+      "name": "below creation floor: Portal launch reverts, expiry cancel refunds in full",
+      "assertions": [
+        {
+          "label": "newLauncher below-floor config: custom selector 0x00000000 data 0x000000000000000000000000445fc06313b88390cf6f1110cdd9fa5e2090bd76",
+          "ok": true
+        },
+        {
+          "label": "launch below Portal creation floor reverts",
+          "ok": true
+        },
+        {
+          "label": "third-party cancelExpiredLaunch after failed launch",
+          "ok": true
+        },
+        {
+          "label": "full refund bidder 0",
+          "ok": true
+        },
+        {
+          "label": "refund == bid + ticket bidder 0 (520000000000000000 == 520000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "full refund bidder 1",
+          "ok": true
+        },
+        {
+          "label": "refund == bid + ticket bidder 1 (420000000000000000 == 420000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "full refund bidder 2",
+          "ok": true
+        },
+        {
+          "label": "refund == bid + ticket bidder 2 (320000000000000000 == 320000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "launcher drained after refunds (0 == 0)",
+          "ok": true
+        }
+      ],
+      "measured": {
+        "proceeds": "1199951171874999999",
+        "clearingPrice": "5999755859375",
+        "launchRevert": "custom selector 0xa32ef056 data 0xa32ef0560000000000000000000000000000000000000000000000270799c3ec85d88fa800000000000000000000000000000000000000000000005150ae84a8cdf00272",
+        "launchRevertSelector": "0xa32ef056",
+        "floorArgPoolValueUsd": "719",
+        "floorArgRequiredUsd": "1500"
+      },
+      "rpcReads": {
+        "account": 27,
+        "storage": 26
+      }
+    },
+    {
+      "name": "creation failures: wrong fee, out-of-bound config, direct factory, guardian gate",
+      "assertions": [
+        {
+          "label": "wrong salt-lock fee reverts",
+          "ok": true
+        },
+        {
+          "label": "buyTax 1001 bps reverts at creation",
+          "ok": true
+        },
+        {
+          "label": "tax with zero duration reverts at creation",
+          "ok": true
+        },
+        {
+          "label": "direct factory.newLauncher (bypassing Portal) reverts",
+          "ok": true
+        },
+        {
+          "label": "upgradeVaultImplementation from non-guardian reverts",
+          "ok": true
+        },
+        {
+          "label": "upgradeVaultImplementation from guardian reverts (immutable)",
+          "ok": true
+        }
+      ],
+      "measured": {
+        "wrongFeeRevert": "custom selector 0x35be3ac8 data 0x35be3ac8",
+        "buyTax1001Revert": "custom selector 0x35be3ac8 data 0x35be3ac8",
+        "taxDuration0Revert": "custom selector 0x35be3ac8 data 0x35be3ac8",
+        "directFactoryRevert": "custom selector 0x727fe12b data 0x727fe12b0000000000000000000000000000000000000000000000000000000000002000",
+        "upgradeNonGuardianRevert": "custom selector 0xa252c151 data 0xa252c1510000000000000000000000000000000000000000000000000000000000002000",
+        "upgradeGuardianRevert": "custom selector 0x00560562 data 0x00560562"
+      },
+      "rpcReads": {
+        "account": 15,
+        "storage": 12
+      }
+    },
+    {
+      "name": "ERC20 demo: 3000 test USD proceeds vs real Portal (graduation floor)",
+      "assertions": [
+        {
+          "label": "SALT_LOCK_FEE == 0.005 tBNB (native, ERC20 mode) (5000000000000000 == 5000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "test USD quote pair enabled on Portal (1 == 1)",
+          "ok": true
+        },
+        {
+          "label": "test USD creation not disabled (0 == 0)",
+          "ok": true
+        },
+        {
+          "label": "test USD decimals == 18 (18 == 18)",
+          "ok": true
+        },
+        {
+          "label": "Portal.newLauncher ERC20: custom selector 0x00000000 data 0x000000000000000000000000c739433a89722221f13d7f3b1bb3056206602679",
+          "ok": true
+        },
+        {
+          "label": "launcher quoteToken == test USD (0x190c989d5665a0e404b444b53cae9abcfb600157 == 0x190c989d5665a0e404b444b53cae9abcfb600157)",
+          "ok": true
+        },
+        {
+          "label": "description quoteToken == test USD (0x190c989d5665a0e404b444b53cae9abcfb600157 == 0x190c989d5665a0e404b444b53cae9abcfb600157)",
+          "ok": true
+        },
+        {
+          "label": "ERC20 auction not cancelled (0 == 0)",
+          "ok": true
+        },
+        {
+          "label": "ERC20 proceeds exact (3000000000000000000000 == 3000000000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "ERC20 clearing exact (12500000000000000 == 12500000000000000)",
+          "ok": true
+        },
+        {
+          "label": "ERC20 launchTaxTokenV2: empty revert data",
+          "ok": true
+        },
+        {
+          "label": "FlapTokenGraduated event emitted",
+          "ok": true
+        },
+        {
+          "label": "token == CREATE2 prediction (ERC20) (0xb50124b87c5c8b5475f22895670e8bee962f7777 == 0xb50124b87c5c8b5475f22895670e8bee962f7777)",
+          "ok": true
+        },
+        {
+          "label": "token quoteToken == test USD (0x190c989d5665a0e404b444b53cae9abcfb600157 == 0x190c989d5665a0e404b444b53cae9abcfb600157)",
+          "ok": true
+        },
+        {
+          "label": "poolToken == proceeds*1e18/clearing (ERC20) (240000000000000000000000 == 240000000000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "totalSupply == auctionSupply + poolToken (ERC20) (480000000000000000000000 == 480000000000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "pool opening == clearing exactly (ERC20) (12500000000000000 == 12500000000000000)",
+          "ok": true
+        },
+        {
+          "label": "distribution pulled in full (ERC20) (240000000000000000000000 == 240000000000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "launcher->Portal quote allowance zero after launch (0 == 0)",
+          "ok": true
+        },
+        {
+          "label": "pair quote reserve == proceeds (ERC20) (3000000000000000000000 == 3000000000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "pair token reserve == poolToken (ERC20) (240000000000000000000000 == 240000000000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "all LP burned (ERC20) (26832815729997476356910 == 26832815729997476356910)",
+          "ok": true
+        },
+        {
+          "label": "claimTokens bidder 0 (ERC20)",
+          "ok": true
+        },
+        {
+          "label": "claimed == allocation bidder 0 (ERC20) (80000000000000000000000 == 80000000000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "claimRefund bidder 0 (ERC20)",
+          "ok": true
+        },
+        {
+          "label": "refund exact bidder 0 (ERC20) (490000000000000000000 == 490000000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "claimTokens bidder 1 (ERC20)",
+          "ok": true
+        },
+        {
+          "label": "claimed == allocation bidder 1 (ERC20) (80000000000000000000000 == 80000000000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "claimRefund bidder 1 (ERC20)",
+          "ok": true
+        },
+        {
+          "label": "refund exact bidder 1 (ERC20) (220000000000000000000 == 220000000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "claimTokens bidder 2 (ERC20)",
+          "ok": true
+        },
+        {
+          "label": "claimed == allocation bidder 2 (ERC20) (80000000000000000000000 == 80000000000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "claimRefund bidder 2 (ERC20)",
+          "ok": true
+        },
+        {
+          "label": "refund exact bidder 2 (ERC20) (20000000000000000000 == 20000000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "launcher quote drained after launch + refunds (0 == 0)",
+          "ok": true
+        },
+        {
+          "label": "second launch reverts (ERC20)",
+          "ok": true
+        }
+      ],
+      "measured": {
+        "quotePriceUsd": "1",
+        "factory": "0x2559e3c43e6352471efe4bd853cdf668c8e75036",
+        "implementation": "0xae8591c27d49f46661a5116efb823d0b3a5db37d",
+        "factoryDeployGas": "1253409",
+        "implementationDeployGas": "3895289",
+        "launcher": "0xc739433a89722221f13d7f3b1bb3056206602679",
+        "newLauncherGas": "620351",
+        "descriptionPoolTokenRatio": "500000000000000000",
+        "clearingPrice": "12500000000000000",
+        "proceeds": "3000000000000000000000",
+        "totalAllocated": "240000000000000000000000",
+        "launchGas": "4724920",
+        "launchLogs": 38,
+        "graduatedEventSeen": true,
+        "launchLogTopics": [
+          "0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925",
+          "0xd1e8818b2d9da34c6537d2aa8e66a200caa79c8f3126365e8fd5b29ee28a766d",
+          "0x8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e0",
+          "0x7f26b83ff96e1f2b6a682f133852f6798a09c465da95921460cefb3847402498",
+          "0x1b1ece61be89bca3a229e1640eeb448a3522571e1e3ef4f185f501221054336a",
+          "0x1b1ece61be89bca3a229e1640eeb448a3522571e1e3ef4f185f501221054336a",
+          "0x1b1ece61be89bca3a229e1640eeb448a3522571e1e3ef4f185f501221054336a",
+          "0x8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e0",
+          "0x7f26b83ff96e1f2b6a682f133852f6798a09c465da95921460cefb3847402498",
+          "0x1b1ece61be89bca3a229e1640eeb448a3522571e1e3ef4f185f501221054336a",
+          "0x8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e0",
+          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          "0xb514c5eb717bff2ddda56a6061592e03b480f03d90528cd088bf7da69e144045",
+          "0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925",
+          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          "0x0d3648bd0f6ba80134a33ba9275ac585d9d315f0ad8355cddefde31afa28d0e9",
+          "0x9e5daee9e696197a08578a736d911f806398036fffd47462d67ab2c751dc0a75",
+          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          "0xb514c5eb717bff2ddda56a6061592e03b480f03d90528cd088bf7da69e144045",
+          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          "0xb514c5eb717bff2ddda56a6061592e03b480f03d90528cd088bf7da69e144045",
+          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          "0x1c411e9a96e071241c2f21f7726b17ae89e3cab4c78be50e062b03a9fffbbad1",
+          "0x4c209b5fc8ad50758f13e2e1088ba56a560dff690a1c6fef26394f4c03821c4f",
+          "0x9e5daee9e696197a08578a736d911f806398036fffd47462d67ab2c751dc0a75",
+          "0x1cd955dcdd7a83382ee57896bcbc339565a84f9c8a35d2f70cf6c797bcce3aad",
+          "0x6300fad9962118904c9128fb499a387b496e9312bb8140b4dadc04c0f105c714",
+          "0x1b1ece61be89bca3a229e1640eeb448a3522571e1e3ef4f185f501221054336a",
+          "0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925",
+          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          "0xb514c5eb717bff2ddda56a6061592e03b480f03d90528cd088bf7da69e144045",
+          "0xa5aa6a66fb07010c0b372fb67c68e1ce299e668fbb912d9f71329d5faa78bca6",
+          "0x014a6a78d3ff3afa0122920e479d189f7ab46ff03d4fd16070f71274268403b7",
+          "0x27cc00d38232d19a019a875f8df3bacd9d191332f2ae502fc68faa8582d919c3",
+          "0xeca0dfbda743d141662328d4d48393e344b2c60df0430297221df823f2926dba"
+        ],
+        "token": "0xb50124b87c5c8b5475f22895670e8bee962f7777",
+        "pool": "0x2f89ae665509d3773fce614345501e3a83f1e942",
+        "poolToken": "240000000000000000000000",
+        "totalSupply": "480000000000000000000000",
+        "openingPrice": "12500000000000000",
+        "lpTotalSupply": "26832815729997476356910"
+      },
+      "rpcReads": {
+        "account": 29,
+        "storage": 45
+      },
+      "fetchedContracts": [
+        {
+          "address": "0x000042108465206185a077edc3f3fd2b49060000",
+          "balance": "10000000000000000",
+          "nonce": "1063",
+          "codeBytes": 2787,
+          "codeHash": "0xf5a9ead14a31547414737df131df22891bd5f2ddd144196d8c99b6c2c5cb8a73"
+        },
+        {
+          "address": "0x01687f8dcd67a5add79bafad00a4fe126c4ad617",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 15842,
+          "codeHash": "0x19fe23a268fd741a5c635e82dec23a2ca63397820d42ea59d0aee9c3099cd3d4"
+        },
+        {
+          "address": "0x13fd00f3eb639d08a86311240ca09007e8698a3b",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 12119,
+          "codeHash": "0x432dac311f5b7f5e31cd67ad77aa73de3d32a85d3975de7ba32500c8bb1e2fe2"
+        },
+        {
+          "address": "0x17c081621a3f0837ad73ff66bfa6c634bb0496f6",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 739,
+          "codeHash": "0x94a8abfa710cc05f1e990472c04af10edc13faa52d4e6ebfe122d960f4a6b655"
+        },
+        {
+          "address": "0x190c989d5665a0e404b444b53cae9abcfb600157",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 5733,
+          "codeHash": "0xfe661f9dc5b61040f7b6687f3b4ca0c387c18f9be533be2ea6c88aa26b49a9fb"
+        },
+        {
+          "address": "0x1918b818cb7b175b23e643660da77ca827b74d14",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 19040,
+          "codeHash": "0x0daea055c1425bf1cc579ad62fcb8520463a6aff73163f5322916d4f544cbbe9"
+        },
+        {
+          "address": "0x2c24809e185cc413060c0fb6f1d87fb0acfae1d1",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 6009,
+          "codeHash": "0x8933418b2e1e54ac568546903eee2dbce1669fd26556f7f6ad0e04ccef87e91e"
+        },
+        {
+          "address": "0x2ce9e4a3e35124bfa2642ea5486a437908d16c9b",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 9342,
+          "codeHash": "0xa5305c705cdf9c137557dae4fdb2c151550fc84adb8c695893adbb6d3bb2c323"
+        },
+        {
+          "address": "0x5cfbe713d070e87f67d1bc84312b7eb8fe4f2b5e",
+          "balance": "0",
+          "nonce": "2",
+          "codeBytes": 2840,
+          "codeHash": "0x0bf9e19e3338c64927d945e74e5f4c64bf47bf8cc524972feaa65ba40b2aa78b"
+        },
+        {
+          "address": "0x63c87f7168c85c526e5523d7a854f45b51b83307",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 21463,
+          "codeHash": "0x3ea5c8ecc2d666abe7fe2ad3b741440066d9ef89da14a991ea2444ed74ebbb91"
+        },
+        {
+          "address": "0x6725f303b657a9451d8ba641348b6761a6cc7a17",
+          "balance": "0",
+          "nonce": "378268",
+          "codeBytes": 10792,
+          "codeHash": "0x36c7ba456c3a96dd2533d77851ff273705972236486ce2421495e55633d5522a"
+        },
+        {
+          "address": "0x7777c57ff7dc441c1715b2e36fa581c48b782222",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 15647,
+          "codeHash": "0x6e41a2d987cf8c53db2ca7199f22d10d6eb3f395e5b96a3a13093487bb60674c"
+        },
+        {
+          "address": "0x886febc9766c0c2173d0cc094a4cdfa0b057924b",
+          "balance": "0",
+          "nonce": "2",
+          "codeBytes": 15220,
+          "codeHash": "0xb4bbb5af1f5be545cec2b734f0b22be931a43a6ff71863eec9a06bb98284b6b2"
+        },
+        {
+          "address": "0x8a1700363fcf7b932b6b9b30e6171649d87b5ca8",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 9330,
+          "codeHash": "0xaa30d48d24dd528aecad0f1b2a898bf3e240e9fe3cd2c6a2c4e986a4265bf730"
+        },
+        {
+          "address": "0x910fb69c2a968d1b7fc6061a9e424b60efb5164e",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 13209,
+          "codeHash": "0x0bd07bf4111d20b2b86a463ef6d39b9b504b282db1f63aed34ddc67ef37c379c"
+        },
+        {
+          "address": "0x9e306054128eb940b200891761c8b01d9f625ff4",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 7368,
+          "codeHash": "0xbb8a9c2b195eb960329746199d41f5bc069858f67b3678a10462c158c95a18cf"
+        },
+        {
+          "address": "0xaafea3966586b514dde002c9182f70fa57351845",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 12379,
+          "codeHash": "0x310733f3ee69801c3819fea911bc7e8eb9566dfd576953781e47351c53356669"
+        },
+        {
+          "address": "0xad40b6bdb1f6ce3e481dda46c653c9f279ab317d",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 6555,
+          "codeHash": "0x4da752455b20885b7f221283a222ba4fb812e8bf1fa76a97b112b1196e5ec8e5"
+        },
+        {
+          "address": "0xc2e137bd12b39c11b90127854930addc4526d4fd",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 4634,
+          "codeHash": "0x43dc3d2ccb687c63e2435c04e116b664dbe13829ea2cac80be922fe53f846e2d"
+        },
+        {
+          "address": "0xc962fab440dea89bd6b8a5caf6778ffee2720837",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 21299,
+          "codeHash": "0xc3882d4d65e0244ba3040691bed8e9f651fba4d59830ec0d03f66d1ba53da7cc"
+        },
+        {
+          "address": "0xd481d988273ec496ec938d5fa3c6d8bc951f6e6f",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 739,
+          "codeHash": "0x94a8abfa710cc05f1e990472c04af10edc13faa52d4e6ebfe122d960f4a6b655"
+        }
+      ]
+    },
+    {
+      "name": "ERC20 boundary: exactly 1500 test USD creation floor vs real Portal",
+      "assertions": [
+        {
+          "label": "SALT_LOCK_FEE == 0.005 tBNB (native, ERC20 mode) (5000000000000000 == 5000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "test USD quote pair enabled on Portal (1 == 1)",
+          "ok": true
+        },
+        {
+          "label": "test USD creation not disabled (0 == 0)",
+          "ok": true
+        },
+        {
+          "label": "test USD decimals == 18 (18 == 18)",
+          "ok": true
+        },
+        {
+          "label": "Portal.newLauncher ERC20: custom selector 0x00000000 data 0x000000000000000000000000c739433a89722221f13d7f3b1bb3056206602679",
+          "ok": true
+        },
+        {
+          "label": "launcher quoteToken == test USD (0x190c989d5665a0e404b444b53cae9abcfb600157 == 0x190c989d5665a0e404b444b53cae9abcfb600157)",
+          "ok": true
+        },
+        {
+          "label": "description quoteToken == test USD (0x190c989d5665a0e404b444b53cae9abcfb600157 == 0x190c989d5665a0e404b444b53cae9abcfb600157)",
+          "ok": true
+        },
+        {
+          "label": "ERC20 auction not cancelled (0 == 0)",
+          "ok": true
+        },
+        {
+          "label": "ERC20 proceeds exact (1500000000000000000000 == 1500000000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "ERC20 clearing exact (12500000000000000 == 12500000000000000)",
+          "ok": true
+        },
+        {
+          "label": "ERC20 launchTaxTokenV2: empty revert data",
+          "ok": true
+        },
+        {
+          "label": "token == CREATE2 prediction (ERC20) (0xb50124b87c5c8b5475f22895670e8bee962f7777 == 0xb50124b87c5c8b5475f22895670e8bee962f7777)",
+          "ok": true
+        },
+        {
+          "label": "token quoteToken == test USD (0x190c989d5665a0e404b444b53cae9abcfb600157 == 0x190c989d5665a0e404b444b53cae9abcfb600157)",
+          "ok": true
+        },
+        {
+          "label": "poolToken == proceeds*1e18/clearing (ERC20) (120000000000000000000000 == 120000000000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "totalSupply == auctionSupply + poolToken (ERC20) (240000000000000000000000 == 240000000000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "pool opening == clearing exactly (ERC20) (12500000000000000 == 12500000000000000)",
+          "ok": true
+        },
+        {
+          "label": "distribution pulled in full (ERC20) (120000000000000000000000 == 120000000000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "launcher->Portal quote allowance zero after launch (0 == 0)",
+          "ok": true
+        },
+        {
+          "label": "pair quote reserve == proceeds (ERC20) (1500000000000000000000 == 1500000000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "pair token reserve == poolToken (ERC20) (120000000000000000000000 == 120000000000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "all LP burned (ERC20) (13416407864998738178455 == 13416407864998738178455)",
+          "ok": true
+        },
+        {
+          "label": "claimTokens bidder 0 (ERC20)",
+          "ok": true
+        },
+        {
+          "label": "claimed == allocation bidder 0 (ERC20) (40000000000000000000000 == 40000000000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "claimRefund bidder 0 (ERC20)",
+          "ok": true
+        },
+        {
+          "label": "refund exact bidder 0 (ERC20) (255000000000000000000 == 255000000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "claimTokens bidder 1 (ERC20)",
+          "ok": true
+        },
+        {
+          "label": "claimed == allocation bidder 1 (ERC20) (40000000000000000000000 == 40000000000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "claimRefund bidder 1 (ERC20)",
+          "ok": true
+        },
+        {
+          "label": "refund exact bidder 1 (ERC20) (120000000000000000000 == 120000000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "claimTokens bidder 2 (ERC20)",
+          "ok": true
+        },
+        {
+          "label": "claimed == allocation bidder 2 (ERC20) (40000000000000000000000 == 40000000000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "claimRefund bidder 2 (ERC20)",
+          "ok": true
+        },
+        {
+          "label": "refund exact bidder 2 (ERC20) (20000000000000000000 == 20000000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "launcher quote drained after launch + refunds (0 == 0)",
+          "ok": true
+        },
+        {
+          "label": "second launch reverts (ERC20)",
+          "ok": true
+        }
+      ],
+      "measured": {
+        "quotePriceUsd": "1",
+        "factory": "0x2559e3c43e6352471efe4bd853cdf668c8e75036",
+        "implementation": "0xae8591c27d49f46661a5116efb823d0b3a5db37d",
+        "factoryDeployGas": "1253409",
+        "implementationDeployGas": "3895289",
+        "launcher": "0xc739433a89722221f13d7f3b1bb3056206602679",
+        "newLauncherGas": "620351",
+        "descriptionPoolTokenRatio": "500000000000000000",
+        "clearingPrice": "12500000000000000",
+        "proceeds": "1500000000000000000000",
+        "totalAllocated": "120000000000000000000000",
+        "launchGas": "4723761",
+        "launchLogs": 37,
+        "graduatedEventSeen": false,
+        "launchLogTopics": [
+          "0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925",
+          "0xd1e8818b2d9da34c6537d2aa8e66a200caa79c8f3126365e8fd5b29ee28a766d",
+          "0x8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e0",
+          "0x7f26b83ff96e1f2b6a682f133852f6798a09c465da95921460cefb3847402498",
+          "0x1b1ece61be89bca3a229e1640eeb448a3522571e1e3ef4f185f501221054336a",
+          "0x1b1ece61be89bca3a229e1640eeb448a3522571e1e3ef4f185f501221054336a",
+          "0x1b1ece61be89bca3a229e1640eeb448a3522571e1e3ef4f185f501221054336a",
+          "0x8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e0",
+          "0x7f26b83ff96e1f2b6a682f133852f6798a09c465da95921460cefb3847402498",
+          "0x1b1ece61be89bca3a229e1640eeb448a3522571e1e3ef4f185f501221054336a",
+          "0x8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e0",
+          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          "0xb514c5eb717bff2ddda56a6061592e03b480f03d90528cd088bf7da69e144045",
+          "0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925",
+          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          "0x0d3648bd0f6ba80134a33ba9275ac585d9d315f0ad8355cddefde31afa28d0e9",
+          "0x9e5daee9e696197a08578a736d911f806398036fffd47462d67ab2c751dc0a75",
+          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          "0xb514c5eb717bff2ddda56a6061592e03b480f03d90528cd088bf7da69e144045",
+          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          "0xb514c5eb717bff2ddda56a6061592e03b480f03d90528cd088bf7da69e144045",
+          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          "0x1c411e9a96e071241c2f21f7726b17ae89e3cab4c78be50e062b03a9fffbbad1",
+          "0x4c209b5fc8ad50758f13e2e1088ba56a560dff690a1c6fef26394f4c03821c4f",
+          "0x9e5daee9e696197a08578a736d911f806398036fffd47462d67ab2c751dc0a75",
+          "0x1cd955dcdd7a83382ee57896bcbc339565a84f9c8a35d2f70cf6c797bcce3aad",
+          "0x1b1ece61be89bca3a229e1640eeb448a3522571e1e3ef4f185f501221054336a",
+          "0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925",
+          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          "0xb514c5eb717bff2ddda56a6061592e03b480f03d90528cd088bf7da69e144045",
+          "0xa5aa6a66fb07010c0b372fb67c68e1ce299e668fbb912d9f71329d5faa78bca6",
+          "0x014a6a78d3ff3afa0122920e479d189f7ab46ff03d4fd16070f71274268403b7",
+          "0x27cc00d38232d19a019a875f8df3bacd9d191332f2ae502fc68faa8582d919c3",
+          "0xeca0dfbda743d141662328d4d48393e344b2c60df0430297221df823f2926dba"
+        ],
+        "token": "0xb50124b87c5c8b5475f22895670e8bee962f7777",
+        "pool": "0x2f89ae665509d3773fce614345501e3a83f1e942",
+        "poolToken": "120000000000000000000000",
+        "totalSupply": "240000000000000000000000",
+        "openingPrice": "12500000000000000",
+        "lpTotalSupply": "13416407864998738178455"
+      },
+      "rpcReads": {
+        "account": 29,
+        "storage": 45
+      },
+      "fetchedContracts": [
+        {
+          "address": "0x000042108465206185a077edc3f3fd2b49060000",
+          "balance": "10000000000000000",
+          "nonce": "1063",
+          "codeBytes": 2787,
+          "codeHash": "0xf5a9ead14a31547414737df131df22891bd5f2ddd144196d8c99b6c2c5cb8a73"
+        },
+        {
+          "address": "0x01687f8dcd67a5add79bafad00a4fe126c4ad617",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 15842,
+          "codeHash": "0x19fe23a268fd741a5c635e82dec23a2ca63397820d42ea59d0aee9c3099cd3d4"
+        },
+        {
+          "address": "0x13fd00f3eb639d08a86311240ca09007e8698a3b",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 12119,
+          "codeHash": "0x432dac311f5b7f5e31cd67ad77aa73de3d32a85d3975de7ba32500c8bb1e2fe2"
+        },
+        {
+          "address": "0x17c081621a3f0837ad73ff66bfa6c634bb0496f6",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 739,
+          "codeHash": "0x94a8abfa710cc05f1e990472c04af10edc13faa52d4e6ebfe122d960f4a6b655"
+        },
+        {
+          "address": "0x190c989d5665a0e404b444b53cae9abcfb600157",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 5733,
+          "codeHash": "0xfe661f9dc5b61040f7b6687f3b4ca0c387c18f9be533be2ea6c88aa26b49a9fb"
+        },
+        {
+          "address": "0x1918b818cb7b175b23e643660da77ca827b74d14",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 19040,
+          "codeHash": "0x0daea055c1425bf1cc579ad62fcb8520463a6aff73163f5322916d4f544cbbe9"
+        },
+        {
+          "address": "0x2c24809e185cc413060c0fb6f1d87fb0acfae1d1",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 6009,
+          "codeHash": "0x8933418b2e1e54ac568546903eee2dbce1669fd26556f7f6ad0e04ccef87e91e"
+        },
+        {
+          "address": "0x2ce9e4a3e35124bfa2642ea5486a437908d16c9b",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 9342,
+          "codeHash": "0xa5305c705cdf9c137557dae4fdb2c151550fc84adb8c695893adbb6d3bb2c323"
+        },
+        {
+          "address": "0x5cfbe713d070e87f67d1bc84312b7eb8fe4f2b5e",
+          "balance": "0",
+          "nonce": "2",
+          "codeBytes": 2840,
+          "codeHash": "0x0bf9e19e3338c64927d945e74e5f4c64bf47bf8cc524972feaa65ba40b2aa78b"
+        },
+        {
+          "address": "0x63c87f7168c85c526e5523d7a854f45b51b83307",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 21463,
+          "codeHash": "0x3ea5c8ecc2d666abe7fe2ad3b741440066d9ef89da14a991ea2444ed74ebbb91"
+        },
+        {
+          "address": "0x6725f303b657a9451d8ba641348b6761a6cc7a17",
+          "balance": "0",
+          "nonce": "378268",
+          "codeBytes": 10792,
+          "codeHash": "0x36c7ba456c3a96dd2533d77851ff273705972236486ce2421495e55633d5522a"
+        },
+        {
+          "address": "0x7777c57ff7dc441c1715b2e36fa581c48b782222",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 15647,
+          "codeHash": "0x6e41a2d987cf8c53db2ca7199f22d10d6eb3f395e5b96a3a13093487bb60674c"
+        },
+        {
+          "address": "0x886febc9766c0c2173d0cc094a4cdfa0b057924b",
+          "balance": "0",
+          "nonce": "2",
+          "codeBytes": 15220,
+          "codeHash": "0xb4bbb5af1f5be545cec2b734f0b22be931a43a6ff71863eec9a06bb98284b6b2"
+        },
+        {
+          "address": "0x8a1700363fcf7b932b6b9b30e6171649d87b5ca8",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 9330,
+          "codeHash": "0xaa30d48d24dd528aecad0f1b2a898bf3e240e9fe3cd2c6a2c4e986a4265bf730"
+        },
+        {
+          "address": "0x910fb69c2a968d1b7fc6061a9e424b60efb5164e",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 13209,
+          "codeHash": "0x0bd07bf4111d20b2b86a463ef6d39b9b504b282db1f63aed34ddc67ef37c379c"
+        },
+        {
+          "address": "0x9e306054128eb940b200891761c8b01d9f625ff4",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 7368,
+          "codeHash": "0xbb8a9c2b195eb960329746199d41f5bc069858f67b3678a10462c158c95a18cf"
+        },
+        {
+          "address": "0xaafea3966586b514dde002c9182f70fa57351845",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 12379,
+          "codeHash": "0x310733f3ee69801c3819fea911bc7e8eb9566dfd576953781e47351c53356669"
+        },
+        {
+          "address": "0xad40b6bdb1f6ce3e481dda46c653c9f279ab317d",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 6555,
+          "codeHash": "0x4da752455b20885b7f221283a222ba4fb812e8bf1fa76a97b112b1196e5ec8e5"
+        },
+        {
+          "address": "0xc2e137bd12b39c11b90127854930addc4526d4fd",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 4634,
+          "codeHash": "0x43dc3d2ccb687c63e2435c04e116b664dbe13829ea2cac80be922fe53f846e2d"
+        },
+        {
+          "address": "0xc962fab440dea89bd6b8a5caf6778ffee2720837",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 21299,
+          "codeHash": "0xc3882d4d65e0244ba3040691bed8e9f651fba4d59830ec0d03f66d1ba53da7cc"
+        },
+        {
+          "address": "0xd481d988273ec496ec938d5fa3c6d8bc951f6e6f",
+          "balance": "0",
+          "nonce": "1",
+          "codeBytes": 739,
+          "codeHash": "0x94a8abfa710cc05f1e990472c04af10edc13faa52d4e6ebfe122d960f4a6b655"
+        }
+      ]
+    },
+    {
+      "name": "ERC20 below floor: 1499 test USD launch reverts, cancel refunds in full",
+      "assertions": [
+        {
+          "label": "SALT_LOCK_FEE == 0.005 tBNB (native, ERC20 mode) (5000000000000000 == 5000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "test USD quote pair enabled on Portal (1 == 1)",
+          "ok": true
+        },
+        {
+          "label": "test USD creation not disabled (0 == 0)",
+          "ok": true
+        },
+        {
+          "label": "test USD decimals == 18 (18 == 18)",
+          "ok": true
+        },
+        {
+          "label": "Portal.newLauncher ERC20: custom selector 0x00000000 data 0x000000000000000000000000c739433a89722221f13d7f3b1bb3056206602679",
+          "ok": true
+        },
+        {
+          "label": "launcher quoteToken == test USD (0x190c989d5665a0e404b444b53cae9abcfb600157 == 0x190c989d5665a0e404b444b53cae9abcfb600157)",
+          "ok": true
+        },
+        {
+          "label": "description quoteToken == test USD (0x190c989d5665a0e404b444b53cae9abcfb600157 == 0x190c989d5665a0e404b444b53cae9abcfb600157)",
+          "ok": true
+        },
+        {
+          "label": "ERC20 auction not cancelled (0 == 0)",
+          "ok": true
+        },
+        {
+          "label": "ERC20 proceeds just below floor (rounding dust only)",
+          "ok": true
+        },
+        {
+          "label": "ERC20 clearing exact (12500000000000000 == 12500000000000000)",
+          "ok": true
+        },
+        {
+          "label": "launch below creation floor reverts (ERC20)",
+          "ok": true
+        },
+        {
+          "label": "third-party cancel after floor rejection (ERC20)",
+          "ok": true
+        },
+        {
+          "label": "full ERC20 refund bidder 0",
+          "ok": true
+        },
+        {
+          "label": "refund == bid + ticket bidder 0 (754510000000000000000 == 754510000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "full ERC20 refund bidder 1",
+          "ok": true
+        },
+        {
+          "label": "refund == bid + ticket bidder 1 (619600000000000000000 == 619600000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "full ERC20 refund bidder 2",
+          "ok": true
+        },
+        {
+          "label": "refund == bid + ticket bidder 2 (520000000000000000000 == 520000000000000000000)",
+          "ok": true
+        },
+        {
+          "label": "launcher quote drained after cancel refunds (0 == 0)",
+          "ok": true
+        }
+      ],
+      "measured": {
+        "quotePriceUsd": "1",
+        "factory": "0x2559e3c43e6352471efe4bd853cdf668c8e75036",
+        "implementation": "0xae8591c27d49f46661a5116efb823d0b3a5db37d",
+        "factoryDeployGas": "1253409",
+        "implementationDeployGas": "3895289",
+        "launcher": "0xc739433a89722221f13d7f3b1bb3056206602679",
+        "newLauncherGas": "620351",
+        "descriptionPoolTokenRatio": "499833166499833166",
+        "clearingPrice": "12500000000000000",
+        "proceeds": "1498999999999999999998",
+        "totalAllocated": "119919999999999999999999",
+        "launchGas": "2248528",
+        "launchRevert": "custom selector 0xa32ef056 data 0xa32ef05600000000000000000000000000000000000000000000005142cdcdf5268bfffe00000000000000000000000000000000000000000000005150ae84a8cdf00002",
+        "launchRevertSelector": "0xa32ef056",
+        "floorArgPoolValueUsd": "1498",
+        "floorArgRequiredUsd": "1500"
+      },
+      "rpcReads": {
+        "account": 27,
+        "storage": 34
+      }
+    }
+  ],
+  "portalProxy": {
+    "codeBytes": 2787,
+    "codeHash": "0xf5a9ead14a31547414737df131df22891bd5f2ddd144196d8c99b6c2c5cb8a73",
+    "implementation": "0x1918b818cb7b175b23e643660da77ca827b74d14",
+    "implementationCodeBytes": 19040,
+    "implementationCodeHash": "0x0daea055c1425bf1cc579ad62fcb8520463a6aff73163f5322916d4f544cbbe9"
+  },
+  "tokenImplementation": {
+    "address": "0x7777c57ff7dc441c1715b2e36fa581c48b782222",
+    "codeBytes": 15647,
+    "codeHash": "0x6e41a2d987cf8c53db2ca7199f22d10d6eb3f395e5b96a3a13093487bb60674c"
+  },
+  "guardianCodeBytes": 0,
+  "predictedTokenCodeBytesBefore": 0,
+  "passed": 7,
+  "failed": 0
+}

@@ -115,6 +115,20 @@ interface IFlapPortal {
         external
         view
         returns (bool enabled, uint16 multiplierBps);
+    /// @notice Whether the (kind, quoteToken) pair is enabled for Pool
+    ///         Launch, and the quote token's USD price (1e18 fixed
+    ///         point) the Portal uses for the creation/graduation
+    ///         floors. kind 0 = DIRECT_V2_POOL_TAX.
+    function launchQuoteConfig(uint8 kind, address quoteToken)
+        external
+        view
+        returns (bool enabled, uint256 quotePriceUsd);
+    /// @notice True when creation with this quote token is switched off
+    ///         even if the pair is enabled.
+    function quoteTokenCreationDisabled(address quoteToken)
+        external
+        view
+        returns (bool);
 }
 
 /// @notice Portal distribution callback: Portal approves `amount` of
@@ -152,5 +166,11 @@ interface IERC20Minimal {
     function transferFrom(address from, address to, uint256 amount)
         external
         returns (bool);
+    function approve(address spender, uint256 amount) external returns (bool);
+    function allowance(address owner, address spender)
+        external
+        view
+        returns (uint256);
     function balanceOf(address account) external view returns (uint256);
+    function decimals() external view returns (uint8);
 }

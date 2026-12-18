@@ -6,13 +6,28 @@ Flap Pool Launch *Launcher* — it raises the initial liquidity under its own
 rules before any token exists, then hands the proceeds to the Flap Portal
 (`0x000042108465206185A077Edc3F3fd2b49060000`, BNB Chain / BSC Testnet).
 
+**Dual-quote:** `quoteToken = address(0)` runs the auction in native BNB;
+any other quote is an 18-decimal ERC20 enabled in the Portal, and ticket,
+bids, refunds and proceeds are all denominated in that quote. The planned
+live demo quotes in Flap's BSC-testnet test USD/USDT
+(`0x190C989D5665a0e404B444b53CAE9AbCfb600157`) — mintable from the official
+faucet, no real value — targeting 3,000 test USD of proceeds (Portal
+creation floor 1,500; graduation floor 3,000 at 50% pool share). tBNB then
+covers only gas + the 0.005 salt-lock fee (est. ~0.0065 tBNB at 0.1 gwei,
+0.02 safe reserve; the deployer holds 0.1 tBNB). Demo bids are mintable
+test tokens, not capital at risk: the demo proves the mechanism and the
+Portal integration, not market demand. **Not deployed live, not submitted**
+(as of 2026-12-18).
+
 ## What is private, exactly
 
 - **Private during the commit phase:** bid size and maximum price. Only
   a domain-separated commitment
   `keccak256(abi.encode(chainId, launcher, bid, maxPrice, salt, bidder))`
-  and a fixed-denomination ticket deposit are onchain. The ticket is
-  fixed precisely so `msg.value` cannot leak the bid. Salt must be a
+  and a fixed-denomination ticket deposit (in the auction's quote) are
+  onchain. The ticket is fixed precisely so the amount paid at commit
+  (`msg.value` in native mode, the ERC20 transfer in token mode) cannot
+  leak the bid. Salt must be a
   fresh 32-byte CSPRNG value (dashboard enforces this); losing it
   forfeits the ticket.
 - **Visible:** participant addresses and the fact of participation.
@@ -23,11 +38,13 @@ rules before any token exists, then hands the proceeds to the Flap Portal
 
 ## Mechanism
 
-1. **Commit** — domain-separated hash + fixed ticket. One commit per
-   address, max 200 participants. Commits close before reveals open, so
-   nobody can bid after seeing another bid.
+1. **Commit** — domain-separated hash + fixed ticket in the quote asset.
+   One commit per address, max 200 participants. Commits close before
+   reveals open, so nobody can bid after seeing another bid.
 2. **Reveal** — bid opened, hash verified, and the bid paid in full
-   (`msg.value == bid`). Underfunded reveals revert, so a giant unfunded
+   (native: `msg.value == bid`; ERC20: received amount verified by
+   balance delta, which rejects fee-on-transfer quote tokens).
+   Underfunded reveals revert, so a giant unfunded
    commit cannot distort clearing. Revealed bids are capped
    at **100x ticket**, bounding last-revealer abort (abstaining
    forfeits >= 1% of the largest enterable position; bounded, not
@@ -75,8 +92,9 @@ Accounting invariant after finalize:
   official `flap-sh/FlapPoolLaunchVaultExample` `src/flap` interfaces
   (read 2026-12-18). Flow mirrors the official MintLauncher reference:
   Launcher locks its own salt at construction, launch calls
-  `Portal.launchTaxTokenV2{value: proceeds}` with
-  `poolQuote = proceeds` and `creatorBuyQuote = 0`, auction supply
+  `Portal.launchTaxTokenV2` with `poolQuote = proceeds` in the
+  auction's quote (native BNB attached as value in native mode) and
+  `creatorBuyQuote = 0`, auction supply
   returns via Distribution EXPLICIT + `initializeDistribution`, winners
   `claimTokens()` exactly their allocation.
 - Verified locally against `test/MockFlapPortal.sol` (documented Portal
@@ -94,14 +112,16 @@ Accounting invariant after finalize:
   present at `0x000042108465206185A077Edc3F3fd2b49060000`,
   `SALT_LOCK_FEE() = 0.005 BNB`, `featureFlags() = 0` (creation not
   paused), `launcherFactoryMultiplier(0x0) = (false, 10000)`.
-- **Blocker for live testnet deploy:** as of 2026-12-18, deploy still
-  needs about 3.75 tBNB and an allocation request has been sent to the
-  official BNB Hack group (options in `deployments/FUNDING-OPTIONS.md`).
-  No static deployer balance is claimed here; verify it live before any
-  deployment attempt.
-  The vanity salt is already mined (predicted token ends `0x7777`). Per Flap docs, on BSC Testnet a
-  factory can be tested before being enabled; audit + enable is a
-  mainnet gate.
+- **Demo funding (dual-quote pivot, 2026-12-18):** the earlier
+  native-only demo needed ~3.75 tBNB because the Portal floors had to be
+  met in tBNB; that is no longer the plan or a blocker. The demo quotes
+  in mintable Flap test USD (no value; see above), so tBNB is gas +
+  salt-lock fee only and the deployer's 0.1 tBNB is sufficient. Native
+  mode remains available but still requires the full BNB/tBNB quote
+  amount to meet the floors. Verify balances live before any deployment
+  attempt. The vanity salt is already mined (predicted token ends
+  `0x7777`). Per Flap docs, on BSC Testnet a factory can be tested
+  before being enabled; audit + enable is a mainnet gate.
 
 - Launch parameters in the concrete Launcher: `creatorBuyQuote = 0`
   (asserted in tests); buy/sell tax and anti-farmer/tax durations are
@@ -119,9 +139,14 @@ Accounting invariant after finalize:
   CSPRNG salt enforced in the dashboard; tax/duration config bounded;
   finalize batched (200 participants: max 1.16M gas/tx typical,
   2.88M constructed worst case). Regression tests cover each.
-- **Remaining limitations:** not deployed live (funding-blocked, see
+- **Remaining limitations:** not deployed live and not submitted yet
+  (dual-quote demo planned, gas-sufficient; see
   `deployments/FUNDING-OPTIONS.md`); fork simulation only, no live
-  transactions;
+  transactions; ERC20 quote mode supports only plain Portal-enabled
+  18-decimal tokens — fee-on-transfer quotes are rejected by
+  balance-delta checks, and rebasing/paused/blacklist-capable tokens are
+  not supported (a rebase or freeze mid-auction can break accounting or
+  lock refunds);
   token claims are same-address (allocations linkable to the visible
   participant address; refunds can be redirected via `claimRefundTo`);
   Sybil slot-filling at ticket cost; last-revealer abort bounded, not
@@ -133,7 +158,7 @@ Accounting invariant after finalize:
 ```
 node test/run-tests.mjs          # auction: 13/13
 node test/run-portal-tests.mjs   # Portal wiring vs mock: 4/4
-node dashboard/test-dashboard.mjs # dashboard logic: 14/14
+node dashboard/test-dashboard.mjs # dashboard logic: 15/15
 node test/fuzz-clearing.mjs      # fuzz: 5,000 model + 60 differential
 FORK_BLOCK=149161960 node test/run-fork-portal-tests.mjs  # real Portal fork, read-only RPC
 ```

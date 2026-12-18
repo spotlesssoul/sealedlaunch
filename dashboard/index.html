@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SealedLaunch — sealed-bid fair launch for Flap · spotlesssoul</title>
-<meta name="description" content="Commit–reveal uniform-price auction as a Flap Pool Launch Launcher. Bid size and max price are private during commit; addresses are visible; bids open at reveal. Not anonymous participation. Interactive local simulation, no install.">
+<meta name="description" content="Commit–reveal uniform-price auction as a Flap Pool Launch Launcher, dual-quote (native BNB or an enabled 18-decimal ERC20). Bid size and max price are private during commit; addresses are visible; bids open at reveal. Not anonymous participation. Interactive local simulation in Flap test USD, no install.">
 <meta name="theme-color" content="#0b0e11">
 <link rel="stylesheet" href="styles.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%230b0e11'/%3E%3Cpath d='M50 8 84 20v27c0 22-14 36-34 44C30 83 16 69 16 47V20Z' fill='%23f0b90b'/%3E%3Crect x='34' y='45' width='32' height='24' rx='5' fill='%230b0e11'/%3E%3Cpath d='M41 45v-7a9 9 0 0 1 18 0v7' fill='none' stroke='%230b0e11' stroke-width='6'/%3E%3C/svg%3E">
@@ -18,7 +18,7 @@
           <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 88 18v30c0 24-16 40-38 48C28 88 12 72 12 48V18Z" fill="currentColor"/><rect x="32" y="44" width="36" height="26" rx="5" fill="#0b0e11"/><path d="M40 44v-8a10 10 0 0 1 20 0v8" fill="none" stroke="#0b0e11" stroke-width="6"/></svg>
           <span class="brand-text"><strong>SealedLaunch</strong><small>BNB Privacy Hackathon · Flap track · by spotlesssoul</small></span>
         </a>
-        <p class="top-status"><span class="status-dot" aria-hidden="true"></span><span><strong>Dashboard published</strong> · contracts not deployed live · not submitted · funding blocker 3.75 tBNB</span></p>
+        <p class="top-status"><span class="status-dot" aria-hidden="true"></span><span><strong>Dashboard published</strong> · contracts not deployed live · not submitted · dual-quote demo in test USD (tBNB = gas only)</span></p>
       </div>
       <nav class="top-nav" aria-label="Dashboard views">
         <a class="top-link" href="#/overview" data-nav="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10"/></svg><span>Overview</span></a>
@@ -52,13 +52,19 @@
       behind a hash, reveal after commits close, and everyone who wins pays the
       <strong>same clearing price</strong>. The proceeds then seed the Flap pool through the
       Portal — with <strong>no creator first-buy</strong> (<code>creatorBuyQuote = 0</code>).
+      The quote is <strong>dual</strong>: native BNB (<code>quoteToken = address(0)</code>) or an
+      18-decimal ERC20 enabled in the Portal. The planned live demo uses Flap's BSC-testnet
+      <strong>test USD/USDT</strong> — mintable from the official faucet, no real value — so the
+      demo needs tBNB only for gas and the 0.005 salt-lock fee.
     </p>
     <div class="hero-grid">
       <div class="hero-card">
         <h3>Private during commit</h3>
         <p>Bid size + maximum price. On-chain there is only
         <code>keccak256(abi.encode(chainId, launcher, bid, maxPrice, salt, bidder))</code> and a
-        <em>fixed</em> ticket — fixed precisely so <code>msg.value</code> cannot leak the bid.</p>
+        <em>fixed</em> ticket — fixed precisely so the amount paid at commit
+        (<code>msg.value</code> in native mode, the ERC20 transfer in token mode)
+        cannot leak the bid.</p>
       </div>
       <div class="hero-card">
         <h3>Visible, honestly</h3>
@@ -82,15 +88,17 @@
       <div><dt>Price rule</dt><dd>Uniform clearing, floored at reserve</dd></div>
       <div><dt>Oversubscription</dt><dd>Pro-rata to demand, per-address cap</dd></div>
       <div><dt>Refund</dt><dd><code>bid − payment + ticket</code>, pull-based</dd></div>
-      <div><dt>Local tests</dt><dd>Auction 13/13 · Portal wiring (mock) 4/4 · Dashboard 14/14 · Fuzz 5,000 + 60 differential</dd></div>
-      <div><dt>Deployment</dt><dd>Dashboard published · contracts not deployed live</dd></div>
+      <div><dt>Local tests</dt><dd>Auction 13/13 · Portal wiring (mock) 4/4 · Dashboard 15/15 · Fuzz 5,000 + 60 differential</dd></div>
+      <div><dt>Quote modes</dt><dd>Native BNB (<code>address(0)</code>) or Portal-enabled 18-decimal ERC20</dd></div>
+      <div><dt>Planned demo quote</dt><dd>Flap test USD/USDT <code>0x190C989D5665a0e404B444b53CAE9AbCfb600157</code> (mintable, no value)</dd></div>
+      <div><dt>Deployment</dt><dd>Dashboard published · contracts not deployed live · not submitted</dd></div>
     </dl>
 
     <div class="status-grid" aria-label="Project status summary">
       <article class="status-card"><span class="status-label">Dashboard</span><strong>Published</strong><p>Public judge path with local simulation. No wallet connection and no chain writes.</p></article>
       <article class="status-card"><span class="status-label">Contracts</span><strong>Not deployed live</strong><p>Auction and Launcher are implemented and tested locally; no live auction exists yet.</p></article>
-      <article class="status-card"><span class="status-label">Funding blocker</span><strong>3.75 tBNB needed</strong><p>Mostly the Portal creation floor for a live BSC-testnet demo. Allocation request sent to the official BNB Hack group.</p></article>
-      <article class="status-card"><span class="status-label">Submission</span><strong>Not submitted</strong><p>Flap-track entry awaits live deployment evidence and final approval.</p></article>
+      <article class="status-card"><span class="status-label">Demo funding</span><strong>Gas only — no longer blocked</strong><p>Dual-quote pivot: demo proceeds are ~3,000 mintable test USD (creation floor 1,500; graduation floor 3,000 at 50% pool share). tBNB covers only gas + 0.005 salt-lock fee — est. ~0.0065 tBNB at 0.1 gwei, 0.02 safe reserve; the deployer holds 0.1 tBNB, so gas is sufficient.</p></article>
+      <article class="status-card"><span class="status-label">Submission</span><strong>Not submitted</strong><p>Flap-track entry awaits the live testnet demo run and final approval. Nothing is deployed live yet.</p></article>
     </div>
     <div class="evidence-grid">
       <article class="card">
@@ -115,10 +123,15 @@
   <section id="simulate" class="view panel" data-view="simulate" aria-labelledby="simulate-heading" hidden>
     <h2 id="simulate-heading" tabindex="-1">Interactive simulation <span class="muted">(local, mirrors the contract)</span></h2>
     <p>
-      Auction parameters: supply <strong>1,000 tokens</strong>, reserve <strong>0.001 BNB/token</strong>,
-      per-address cap <strong>400 tokens</strong>, fixed ticket <strong>0.02 BNB</strong>
-      (revealed bids are capped at 100x ticket = 2 BNB, bounding last-revealer abort).
-      You bid against Bidder B (1 BNB @ max 0.002), Bidder C (1 BNB @ max 0.001) and optionally
+      This simulation runs in the planned demo's quote mode: <strong>Flap test USD</strong>
+      (BSC-testnet test USD/USDT, mintable from the official faucet, no real value — demo bids
+      are not capital at risk; what is proven is the mechanism and the Portal integration).
+      Auction parameters: supply <strong>1,000 tokens</strong>, reserve <strong>3 test USD/token</strong>,
+      per-address cap <strong>400 tokens</strong>, fixed ticket <strong>20 test USD</strong>
+      (revealed bids are capped at 100x ticket = 2,000 test USD, bounding last-revealer abort),
+      targeting ~<strong>3,000 test USD</strong> of proceeds — the Portal graduation floor at
+      50% pool share (creation floor 1,500).
+      You bid against Bidder B (1,000 test USD @ max 4), Bidder C (1,000 test USD @ max 3) and optionally
       Bidder D, who commits but never reveals. The commitment hash and the clearing math are computed
       in your browser with the same formulas as <code>SealedLaunch.sol</code> (BigInt wei arithmetic,
       real keccak256) — nothing leaves this page.
@@ -139,11 +152,11 @@
           <strong>Bid inputs locked after commit.</strong>
           Bid size, maximum price, address, salt, and the Bidder D option now match the sealed commitment and cannot be edited until you press Reset. Reveal and finalize use these stored values.
         </p>
-        <label>Bid size (BNB)
-          <input id="in-bid" type="text" inputmode="decimal" value="2" autocomplete="off">
+        <label>Bid size (test USD)
+          <input id="in-bid" type="text" inputmode="decimal" value="1500" autocomplete="off">
         </label>
-        <label>Maximum price (BNB / token)
-          <input id="in-maxprice" type="text" inputmode="decimal" value="0.004" autocomplete="off">
+        <label>Maximum price (test USD / token)
+          <input id="in-maxprice" type="text" inputmode="decimal" value="6" autocomplete="off">
         </label>
         <label>Your address (simulated — visible on-chain)
           <input id="in-address" type="text" value="0x0000000000000000000000000000000000001001" autocomplete="off" spellcheck="false">
@@ -167,7 +180,7 @@
           <span id="preview-error" class="warn-text"></span>
         </div>
         <div class="actions">
-          <button type="button" id="btn-commit" class="button primary">1 · Commit (pay fixed 0.02 BNB ticket)</button>
+          <button type="button" id="btn-commit" class="button primary">1 · Commit (pay fixed 20 test USD ticket)</button>
           <button type="button" id="btn-reveal" class="button primary" disabled>2 · Reveal all (pay bid in full)</button>
           <button type="button" id="btn-clear" class="button primary" disabled>3 · Finalize clearing</button>
           <button type="button" id="btn-reset" class="button">Reset</button>
@@ -194,8 +207,9 @@
           </table>
         </div>
         <p class="muted small">
-          During commit, every participant pays the <em>same</em> fixed ticket, so transaction
-          value reveals nothing about bid size. Addresses and participation are visible —
+          During commit, every participant pays the <em>same</em> fixed ticket, so the amount
+          transferred reveals nothing about bid size — in native-BNB mode and in ERC20-quote
+          mode alike. Addresses and participation are visible —
           that is the honest boundary of the privacy claim.
         </p>
         <h3>Transaction log</h3>
@@ -237,7 +251,9 @@
     <div class="mech-grid">
       <article class="card">
         <h3>1 · Commit</h3>
-        <p><code>commit(bytes32)</code> with exactly the fixed ticket deposit.
+        <p><code>commit(bytes32)</code> with exactly the fixed ticket deposit, paid in the
+        auction's quote: native BNB when <code>quoteToken = address(0)</code>, otherwise an
+        18-decimal ERC20 enabled in the Portal (pulled via allowance).
         One commit per address, at most 200 participants. Only the hash and the fixed
         ticket are on-chain. Commits close <strong>before</strong> reveals open, so nobody
         can bid after seeing another bid.</p>
@@ -246,7 +262,9 @@
         <h3>2 · Reveal</h3>
         <p><code>reveal(bid, maxPrice, salt)</code> — the hash is verified against the
         domain-separated <code>keccak256(abi.encode(chainId, launcher, bid, maxPrice, salt, bidder))</code>
-        and the bid must be paid in full (<code>msg.value == bid</code>). Underfunded reveals revert
+        and the bid must be paid in full — native mode checks <code>msg.value == bid</code>;
+        ERC20 mode checks the <em>received</em> amount by balance delta, which also rejects
+        fee-on-transfer quote tokens. Underfunded reveals revert
         (<code>UnderfundedReveal</code>), so a giant unfunded commit cannot distort clearing.
         Binding chain, launcher and bidder makes a copied or replayed commitment useless.
         Revealed bids are capped at 100x ticket, bounding last-revealer abort.</p>
@@ -263,9 +281,9 @@
       </article>
       <article class="card">
         <h3>4 · Refund &amp; launch</h3>
-        <p>Refunds are pull-based: <code>claimRefund()</code> returns
+        <p>Refunds are pull-based, in the quote asset: <code>claimRefund()</code> returns
         <code>bid − payment + ticket</code>, and <code>claimRefundTo()</code> can direct it to an
-        accepting address if a participant contract rejects ETH. Non-revealed tickets are
+        accepting address if a participant contract rejects the transfer. Non-revealed tickets are
         forfeited into proceeds — the per-address cost of spam / Sybil attempts. Below the
         minimum raise, or if the creator never launches within 30 days, the auction cancels
         with full refunds instead. Then <code>launch()</code> hands proceeds
@@ -273,10 +291,20 @@
       </article>
     </div>
     <p class="invariant">
-      Accounting invariant after finalize:
+      Accounting invariant after finalize (in whichever quote the auction runs):
       <code>sum(refunds) + proceeds == sum(tickets) + sum(revealed bids)</code>
       — checked in the Simulate view and in the randomized local test run.
     </p>
+    <div class="callout">
+      <strong>Quote-token assumptions, honestly:</strong> fee-on-transfer ERC20 quotes are
+      <em>rejected</em> by the balance-delta check at ticket/bid payment. Rebasing, paused, or
+      blacklist-capable quote tokens are <em>not supported</em> — a rebase or a freeze/blacklist
+      hitting the Launcher mid-auction can break accounting or lock refunds, so only plain
+      18-decimal ERC20s enabled in the Portal are in scope. Native mode
+      (<code>quoteToken = address(0)</code>) still requires the full quote amount in BNB/tBNB
+      to meet the Portal floors — the test-USD demo avoids that only because its quote is
+      mintable testnet token with no value.
+    </div>
   </section>
 
   <!-- ===================== PRIVACY ===================== -->
@@ -327,7 +355,9 @@
         salt-lock fee so the Launcher locks its own salt (Portal requires locker == Launcher).</li>
       <li><strong>Auction</strong> runs under its own rules — commit, reveal, finalize — before any token exists.</li>
       <li><strong>Launch:</strong> the creator triggers <code>launch()</code>, which calls
-        <code>Portal.launchTaxTokenV2{value: proceeds}</code> with <code>poolQuote = proceeds</code> and
+        <code>Portal.launchTaxTokenV2</code> with <code>poolQuote = proceeds</code> in the
+        auction's quote (native BNB attached as value in native mode; the ERC20 quote
+        approved/transferred in token mode) and
         <code>creatorBuyQuote = 0</code> — no creator first-buy, by design.
         The pool token side is <strong>derived</strong>, not preset:
         <code>poolToken = proceeds / clearingPrice</code>, so the pool opens at the
@@ -342,6 +372,8 @@
     </ol>
     <dl class="facts">
       <div><dt>Flap Portal</dt><dd><code>0x000042108465206185A077Edc3F3fd2b49060000</code> (BNB Chain / BSC Testnet)</dd></div>
+      <div><dt>Quote modes</dt><dd><code>quoteToken = address(0)</code> → native BNB; otherwise a Portal-enabled 18-decimal ERC20</dd></div>
+      <div><dt>Planned demo</dt><dd>Quote = Flap test USD/USDT <code>0x190C989D5665a0e404B444b53CAE9AbCfb600157</code> (official faucet, mintable, no value) · proceeds target 3,000 test USD · creation floor 1,500 · graduation floor 3,000 at 50% pool share · tBNB only for gas + 0.005 salt-lock fee</dd></div>
       <div><dt>Testnet probe (2026-12-18, read-only)</dt><dd>Chain 97 · Portal code present · <code>SALT_LOCK_FEE = 0.005 BNB</code> · creation not paused</dd></div>
       <div><dt>Contracts</dt><dd><code>SealedLaunch.sol</code> (auction) · <code>SealedLaunchFlap.sol</code> (Launcher) · <code>SealedLaunchFactory.sol</code> (lf-v1)</dd></div>
     </dl>
@@ -352,11 +384,12 @@
     <h2 id="status-heading" tabindex="-1">Status &amp; honest limitations</h2>
     <ul class="status-list">
       <li><strong>Dashboard published; contracts not deployed live; project not submitted.</strong> This dashboard is a local simulation of the contract logic, not a live auction. There is no wallet connection and nothing to sign.</li>
-      <li><strong>Verified locally:</strong> auction tests 13/13 (uniform clearing, pro-rata, refunds, underfunded-reveal revert, sniper/order invariance, copycat reveal failure, batched 200-participant finalize gas, phase/ticket guards, seeded randomized invariant run, below-minimum cancel with full refunds, expired-launch cancel, 100x-ticket abort bound, cross-auction commitment replay rejection, rejecting/reentrant refund receivers), Portal-wiring tests 4/4 against a mock Portal (including pool opening price == clearing price and tax/duration config bounds), dashboard tests 14/14, and a fuzz campaign (5,000 model auctions + 60 differential contract auctions, invariants held).</li>
+      <li><strong>Verified locally:</strong> auction tests 13/13 (uniform clearing, pro-rata, refunds, underfunded-reveal revert, sniper/order invariance, copycat reveal failure, batched 200-participant finalize gas, phase/ticket guards, seeded randomized invariant run, below-minimum cancel with full refunds, expired-launch cancel, 100x-ticket abort bound, cross-auction commitment replay rejection, rejecting/reentrant refund receivers), Portal-wiring tests 4/4 against a mock Portal (including pool opening price == clearing price and tax/duration config bounds), dashboard tests 15/15, and a fuzz campaign (5,000 model auctions + 60 differential contract auctions, invariants held).</li>
       <li><strong>Taxes are declared and bounded:</strong> buy/sell tax each ≤ 1000 bps (10%), anti-farmer ≤ 7 days, tax duration ≤ 90 days (demo: 300/500 bps, 1 day, 30 days). While taxes or the anti-farmer window apply, the effective pool price differs from the clearing price.</li>
       <li><strong>Last-revealer abort is bounded, not eliminated:</strong> revealed bids are capped at 100x the fixed ticket, so abstaining after seeing other bids forfeits at least 1% of the largest enterable position.</li>
       <li><strong>Portal evidence:</strong> mock tests cover documented wiring rules, and a read-only fork test against the real BSC-testnet Portal at pinned block 149161960 passed 4/4 scenarios with 118 assertions. That is simulation evidence, not a live deployment or live trading proof.</li>
-      <li><strong>Blocker for live testnet deploy:</strong> as of 18 Dec 2026, the demo still needs about 3.75 tBNB, mostly for the Portal creation floor; an allocation request has been sent to the official BNB Hack group. This static dashboard does not read the deployer balance live, so it does not display a current balance. The vanity salt is already mined. On BSC Testnet a factory can be tested before being enabled; audit + enable is a mainnet gate.</li>
+      <li><strong>Demo funding — former blocker removed by the dual-quote pivot:</strong> the earlier native-only demo needed ~3.75 tBNB because the Portal floors had to be met in tBNB. The planned demo instead quotes in Flap's BSC-testnet test USD/USDT (<code>0x190C989D5665a0e404B444b53CAE9AbCfb600157</code>), mintable from the official faucet with no real value: proceeds target 3,000 test USD, creation floor 1,500, graduation floor 3,000 at 50% pool share. tBNB is then only gas + the 0.005 salt-lock fee — estimated ~0.0065 tBNB total at 0.1 gwei, 0.02 as a safe reserve — and the deployer holds 0.1 tBNB, so gas is sufficient. Honestly: demo bids are mintable test tokens, not capital at risk; the demo proves the mechanism and Portal integration, not market demand. This static dashboard does not read balances live and does not display a current balance. The vanity salt is already mined. On BSC Testnet a factory can be tested before being enabled; audit + enable is a mainnet gate.</li>
+      <li><strong>Quote-token limits:</strong> native mode (<code>quoteToken = address(0)</code>) still needs the full BNB/tBNB quote amount to meet the Portal floors. ERC20 mode accepts only Portal-enabled 18-decimal tokens; fee-on-transfer quotes are rejected by balance-delta checks, and rebasing/paused/blacklist-capable tokens are not supported (a rebase or freeze mid-auction can break accounting or lock refunds).</li>
       <li><strong>Privacy boundary restated:</strong> bid size and max price are private only during commit; addresses are visible; bids are public at reveal; participation is not anonymous and not Sybil-proof.</li>
     </ul>
   </section>

@@ -44,10 +44,36 @@ pragma solidity ^0.8.26;
 ///         the maximum position the abstainer could have entered.
 ///      5. Privacy claim exactly as above.
 ///
+///      Quote asset (dual-quote): `quoteToken == address(0)` is native
+///      BNB; any other value is an ERC20 quote token restricted to
+///      exactly 18 decimals. Ticket, bids, payments, refunds, proceeds,
+///      reserve/clearing prices and minimumRaise are all denominated in
+///      quote base units (wei for native, token base units for ERC20).
+///      ERC20 deposits are pulled with transferFrom and accepted only
+///      when this contract's balance increases by exactly the requested
+///      amount, which rejects fee-on-transfer tokens. Rebasing tokens
+///      are NOT supported (balances can change after deposit), and a
+///      paused/blacklisting quote token can block deposits/refunds;
+///      creators must choose a plain, Portal-enabled 18-decimal ERC20.
+///
 ///      Accounting invariant, after finalize:
 ///        sum(payments) + sum(refunds to revealed) + forfeited tickets
 ///          == sum(tickets) + sum(revealed bids)
 ///      Proceeds handed to the launch hook = sum(payments) + forfeited.
+interface IQuoteToken {
+    function decimals() external view returns (uint8);
+    function balanceOf(address account) external view returns (uint256);
+    function allowance(address owner, address spender)
+        external
+        view
+        returns (uint256);
+    function approve(address spender, uint256 amount) external returns (bool);
+    function transfer(address to, uint256 amount) external returns (bool);
+    function transferFrom(address from, address to, uint256 amount)
+        external
+        returns (bool);
+}
+
 abstract contract SealedLaunch {
     /// @notice Flap Pool Launch Portal (BNB Chain and BNB Chain Testnet).
     /// @dev Per Flap docs, on BSC Testnet a factory can be tested before
@@ -75,23 +101,26 @@ abstract contract SealedLaunch {
     ///      clearing binary search to ~100 iterations.
     uint256 internal constant MAX_PRICE = 1e30;
 
-    address public immutable creator;
-    uint256 public immutable ticketDeposit;
-    uint256 public immutable tokenSupply; // scaled by 1e18
-    uint256 public immutable reservePrice; // wei per whole token, > 0
-    uint256 public immutable capPerAddress; // max allocation, scaled 1e18
+    address public creator;
+    /// @notice Quote asset: address(0) = native BNB, otherwise an
+    ///         18-decimal ERC20 (validated in the constructor).
+    address public quoteToken;
+    uint256 public ticketDeposit;
+    uint256 public tokenSupply; // scaled by 1e18
+    uint256 public reservePrice; // quote base units per whole token, > 0
+    uint256 public capPerAddress; // max allocation, scaled 1e18
     /// @notice Minimum proceeds (payments + forfeited tickets) required
     ///         to launch. Below it the auction cancels at finalize and
     ///         every participant refunds in full (bid + ticket; ticket
     ///         only for non-reveals). Set >= the Portal creation floor.
-    uint256 public immutable minimumRaise;
+    uint256 public minimumRaise;
     /// @notice After this time an unlaunched auction can be cancelled by
     ///         anyone for full refunds, so the creator cannot lock funds
     ///         by never launching (or if the Portal launch keeps failing).
-    uint64 public immutable launchDeadline;
+    uint64 public launchDeadline;
     uint64 public constant LAUNCH_WINDOW = 30 days;
-    uint64 public immutable commitEnd;
-    uint64 public immutable revealEnd;
+    uint64 public commitEnd;
+    uint64 public revealEnd;
 
     struct Participant {
         bytes32 commitment;
@@ -100,10 +129,10 @@ abstract contract SealedLaunch {
         // allocation/payment are written for every participant.
         // Bounds making uint128 safe: maxPrice <= 1e30, allocation <=
         // tokenSupply <= 1e30, payment <= bid, bid checked at reveal.
-        uint128 bid; // wei, set at reveal (fully paid)
-        uint128 maxPrice; // wei per whole token, set at reveal
+        uint128 bid; // quote base units, set at reveal (fully paid)
+        uint128 maxPrice; // quote base units per whole token, set at reveal
         uint128 allocation; // token units (1e18 scale), set at finalize
-        uint128 payment; // wei kept by the auction, set at finalize
+        uint128 payment; // quote base units kept by the auction, set at finalize
         bool revealed;
         bool refundClaimed;
         bool cancelRefundClaimed;
@@ -133,11 +162,15 @@ abstract contract SealedLaunch {
     uint256 internal _forfeitedTickets;
     bool public launched;
     bool public cancelled;
-    uint256 public clearingPrice; // wei per whole token, set at finalize
+    uint256 public clearingPrice; // quote base units per whole token, set at finalize
     uint256 public totalAllocated;
     uint256 public proceeds; // payments + forfeited tickets
 
     uint256 private _lock = 1;
+    /// @dev Clone initialization guard. The implementation contract is
+    ///      locked in its constructor; each EIP-1167 clone initializes
+    ///      exactly once through the factory in the creation tx.
+    bool internal _auctionInitialized;
 
     event Committed(address indexed bidder, uint256 participantIndex);
     event Revealed(address indexed bidder, uint256 bid, uint256 maxPrice);
@@ -177,6 +210,8 @@ abstract contract SealedLaunch {
     error BidExceedsTicketBound();
     error InvalidBatch();
     error InvalidRecipient();
+    error InvalidQuoteToken();
+    error QuoteTransferFailed();
 
     modifier nonReentrant() {
         if (_lock != 1) revert Reentrant();
@@ -185,7 +220,10 @@ abstract contract SealedLaunch {
         _lock = 1;
     }
 
-    constructor(
+    /// @dev One-time auction initialization. The concrete implementation
+    ///      locks itself in its constructor; clones start uninitialized.
+    function _initAuction(
+        address quoteToken_,
         uint256 ticketDeposit_,
         uint256 tokenSupply_,
         uint256 reservePrice_,
@@ -193,7 +231,10 @@ abstract contract SealedLaunch {
         uint256 minimumRaise_,
         uint64 commitDuration,
         uint64 revealDuration
-    ) {
+    ) internal {
+        if (_auctionInitialized) revert BadParams();
+        _auctionInitialized = true;
+        _lock = 1; // clone storage starts zeroed
         if (
             ticketDeposit_ == 0 ||
             ticketDeposit_ > 1e30 ||
@@ -208,7 +249,19 @@ abstract contract SealedLaunch {
             commitDuration > 365 days ||
             revealDuration > 365 days
         ) revert BadParams();
+        if (quoteToken_ != address(0)) {
+            // ERC20 quote mode is deliberately narrow: exactly 18
+            // decimals so quote base units line up with the 1e18 price
+            // scale. A non-contract, a reverting decimals(), or any
+            // other decimal count is rejected at creation.
+            try IQuoteToken(quoteToken_).decimals() returns (uint8 d) {
+                if (d != 18) revert InvalidQuoteToken();
+            } catch {
+                revert InvalidQuoteToken();
+            }
+        }
         creator = msg.sender;
+        quoteToken = quoteToken_;
         ticketDeposit = ticketDeposit_;
         tokenSupply = tokenSupply_;
         reservePrice = reservePrice_;
@@ -242,27 +295,42 @@ abstract contract SealedLaunch {
 
     /// @notice Commit a sealed bid. Only the hash and the fixed ticket are
     ///         visible; bid size and max price stay private until reveal.
+    /// @dev Native mode: `msg.value == ticketDeposit`. ERC20 mode:
+    ///      `msg.value == 0` and exactly `ticketDeposit` is pulled via
+    ///      transferFrom (approve this contract for the ticket first).
+    ///      The ticket is fixed-denomination in both modes, so neither
+    ///      msg.value nor the transfer amount leaks the bid.
     /// @param commitment Domain-separated commitment, see {commitmentFor}.
     ///        Binding chain, launcher and bidder makes a copied or
     ///        replayed commitment useless in any other auction/chain.
-    function commit(bytes32 commitment) external payable {
+    function commit(bytes32 commitment) external payable nonReentrant {
         if (block.timestamp >= commitEnd) revert WrongPhase();
-        if (msg.value != ticketDeposit) revert WrongTicket();
+        if (quoteToken == address(0)) {
+            if (msg.value != ticketDeposit) revert WrongTicket();
+        } else if (msg.value != 0) {
+            revert WrongTicket();
+        }
         if (commitment == bytes32(0)) revert BadReveal();
         Participant storage p = participantOf[msg.sender];
         if (p.commitment != bytes32(0)) revert AlreadyCommitted();
         if (participants.length >= MAX_PARTICIPANTS) revert AuctionFull();
         p.commitment = commitment;
         participants.push(msg.sender);
+        if (quoteToken != address(0)) _pullQuote(msg.sender, ticketDeposit);
         emit Committed(msg.sender, participants.length - 1);
     }
 
-    /// @notice Reveal a bid and pay it in full. `msg.value` must equal the
-    ///         bid exactly (the ticket was already deposited at commit);
-    ///         an underfunded reveal reverts and never enters clearing.
+    /// @notice Reveal a bid and pay it in full (the ticket was already
+    ///         deposited at commit); an underfunded reveal reverts and
+    ///         never enters clearing.
+    /// @dev Native mode: `msg.value == bid`. ERC20 mode: `msg.value == 0`
+    ///      and exactly `bid` is pulled via transferFrom. Approve the bid
+    ///      only during the reveal phase: an exact-bid allowance granted
+    ///      during commit would leak the bid size onchain.
     function reveal(uint256 bid, uint256 maxPrice, bytes32 salt)
         external
         payable
+        nonReentrant
     {
         if (block.timestamp < commitEnd || block.timestamp >= revealEnd) {
             revert WrongPhase();
@@ -282,13 +350,18 @@ abstract contract SealedLaunch {
         if (maxPrice > reservePrice * MAX_PRICE_RESERVE_MULTIPLE) {
             revert BadReveal();
         }
-        if (msg.value != bid) revert UnderfundedReveal();
+        if (quoteToken == address(0)) {
+            if (msg.value != bid) revert UnderfundedReveal();
+        } else if (msg.value != 0) {
+            revert UnderfundedReveal();
+        }
         p.bid = uint128(bid);
         p.maxPrice = uint128(maxPrice);
         p.revealed = true;
         revealedBids.push(
             RevealedBid({bid: uint128(bid), maxPrice: uint128(maxPrice)})
         );
+        if (quoteToken != address(0)) _pullQuote(msg.sender, bid);
         emit Revealed(msg.sender, bid, maxPrice);
     }
 
@@ -433,7 +506,9 @@ abstract contract SealedLaunch {
     }
 
     function _claimRefund(address payable recipient) internal nonReentrant {
-        if (recipient == address(0)) revert InvalidRecipient();
+        if (recipient == address(0) || recipient == address(this)) {
+            revert InvalidRecipient();
+        }
         if (!finalized) revert NotFinalized();
         Participant storage p = participantOf[msg.sender];
         if (p.commitment == bytes32(0)) revert NothingToClaim();
@@ -449,8 +524,7 @@ abstract contract SealedLaunch {
             p.refundClaimed = true;
             amount = p.bid - p.payment + ticketDeposit;
         }
-        (bool ok, ) = recipient.call{value: amount}("");
-        if (!ok) revert TransferFailed();
+        _pushQuote(recipient, amount);
         emit RefundClaimed(msg.sender, recipient, amount);
     }
 
@@ -468,7 +542,7 @@ abstract contract SealedLaunch {
     }
 
     /// @notice Hand the proceeds to the launch hook exactly once.
-    /// @dev The hook receives `proceeds` wei from this contract's balance
+    /// @dev The hook receives `proceeds` quote base units held by this contract
     ///      and is responsible for the Portal interaction (create token,
     ///      seed pool, burn LP) in the concrete subclass. Reverts if the
     ///      auction cancelled (below minimum raise) or the launch window
@@ -486,9 +560,54 @@ abstract contract SealedLaunch {
     }
 
     /// @notice Concrete launch step. Implementations must move `amount`
-    ///         wei out of this contract (e.g. into the Flap Portal call)
-    ///         and revert on failure so `launch` can be retried.
+    ///         quote base units out of this contract (e.g. into the Flap
+    ///         Portal call) and revert on failure so `launch` can be
+    ///         retried.
     function _launchHook(uint256 amount) internal virtual;
+
+    /// @dev Pull exactly `amount` ERC20 quote from `from`. The balance
+    ///      delta must match exactly: fee-on-transfer (or any token
+    ///      that delivers less/more) reverts, as do false returns,
+    ///      insufficient allowance and insufficient balance. Callers
+    ///      hold the reentrancy lock, so a hooked token cannot reenter
+    ///      commit/reveal/refund/launch mid-pull.
+    function _pullQuote(address from, uint256 amount) internal {
+        IQuoteToken token = IQuoteToken(quoteToken);
+        uint256 before = token.balanceOf(address(this));
+        bool ok;
+        try token.transferFrom(from, address(this), amount) returns (bool r) {
+            ok = r;
+        } catch {
+            ok = false;
+        }
+        if (!ok || token.balanceOf(address(this)) != before + amount) {
+            revert QuoteTransferFailed();
+        }
+    }
+
+    /// @dev Pay exactly `amount` quote to `recipient`: native call in
+    ///      native mode, ERC20 transfer with exact recipient balance
+    ///      delta in ERC20 mode (a fee-on-transfer token can therefore
+    ///      never short-change a refund silently; the claim reverts
+    ///      and state rolls back instead).
+    function _pushQuote(address recipient, uint256 amount) internal {
+        if (quoteToken == address(0)) {
+            (bool sent, ) = recipient.call{value: amount}("");
+            if (!sent) revert TransferFailed();
+            return;
+        }
+        IQuoteToken token = IQuoteToken(quoteToken);
+        uint256 before = token.balanceOf(recipient);
+        bool ok;
+        try token.transfer(recipient, amount) returns (bool r) {
+            ok = r;
+        } catch {
+            ok = false;
+        }
+        if (!ok || token.balanceOf(recipient) != before + amount) {
+            revert QuoteTransferFailed();
+        }
+    }
 
     function participantCount() external view returns (uint256) {
         return participants.length;

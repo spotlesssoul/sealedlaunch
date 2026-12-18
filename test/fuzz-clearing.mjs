@@ -130,6 +130,7 @@ execFileSync(solc, ['--bin', '--abi', '--optimize', '--optimize-runs', '200',
   join(root, 'test', 'SealedLaunchMock.sol'),
   '-o', join(root, 'test', 'out'), '--overwrite'], { stdio: 'inherit' });
 const bytecode = readFileSync(join(root, 'test', 'out', 'SealedLaunchMock.bin'), 'utf8').trim();
+const quoteBytecode = readFileSync(join(root, 'test', 'out', 'MockQuoteToken.bin'), 'utf8').trim();
 
 const keccak = (buf) => Buffer.from(keccak_256(buf));
 const selector = (sig) => keccak(Buffer.from(sig)).subarray(0, 4);
@@ -170,11 +171,20 @@ const salt = (i) => keccak(Buffer.from('fuzz-salt-' + i));
 
 const CONTRACT_RUNS = 60;
 {
+  // One shared 18-decimal quote token for the ERC20-mode half of the
+  // differential campaign (odd runs); even runs stay native.
+  const qDep = await call(CREATOR, null, Buffer.concat([
+    Buffer.from(quoteBytecode, 'hex'), word(18), word(0)]));
+  if (!qDep.ok) throw new Error('quote token deploy failed');
+  const quoteToken = qDep.created;
+  const ZERO = '0x' + '0'.repeat(40);
   const rnd = makeRng(0xc1ea);
   for (let run = 0; run < CONTRACT_RUNS; run++) {
     clock += 100_000n;
     const { params, participants } = randomAuction(rnd, 30);
+    const erc20Mode = run % 2 === 1;
     const args = Buffer.concat([
+      addrWord(erc20Mode ? quoteToken : ZERO),
       word(params.ticket), word(params.supply), word(params.reserve),
       word(params.cap), word(0), word(100), word(100),
     ]);
@@ -184,18 +194,32 @@ const CONTRACT_RUNS = 60;
     const auction = dep.created;
     const commitEnd = clock + 100n, revealEnd = clock + 200n;
     for (const [i, p] of participants.entries()) {
+      if (erc20Mode) {
+        const mint = await call(CREATOR, quoteToken,
+          encode('mint(address,uint256)', [addrWord(p.address), word(p.bid + params.ticket)]));
+        if (!mint.ok) throw new Error(`run ${run} mint ${i}`);
+        const appr = await call(p.address, quoteToken,
+          encode('approve(address,uint256)', [addrWord(auction), word(params.ticket)]));
+        if (!appr.ok) throw new Error(`run ${run} approve ticket ${i}`);
+      }
       const r = await call(p.address, auction,
         encode('commit(bytes32)',
           [commitment(auction, p.bid, p.maxPrice, salt(run * 100 + i), p.address)]),
-        params.ticket);
+        erc20Mode ? 0n : params.ticket);
       if (!r.ok) throw new Error(`run ${run} commit ${i}: ${r.error}`);
     }
     clock = commitEnd;
     for (const [i, p] of participants.entries()) {
       if (!p.revealed) continue;
+      if (erc20Mode) {
+        const appr = await call(p.address, quoteToken,
+          encode('approve(address,uint256)', [addrWord(auction), word(p.bid)]));
+        if (!appr.ok) throw new Error(`run ${run} approve bid ${i}`);
+      }
       const r = await call(p.address, auction,
         encode('reveal(uint256,uint256,bytes32)',
-          [word(p.bid), word(p.maxPrice), salt(run * 100 + i)]), p.bid);
+          [word(p.bid), word(p.maxPrice), salt(run * 100 + i)]),
+        erc20Mode ? 0n : p.bid);
       if (!r.ok) throw new Error(`run ${run} reveal ${i}: ${r.error}`);
     }
     clock = revealEnd;
@@ -227,7 +251,7 @@ const CONTRACT_RUNS = 60;
     }
   }
   console.log(`PASS differential fuzz: ${CONTRACT_RUNS} contract auctions ` +
-    'match the reference model exactly (clearing, allocations, ' +
-    'payments, proceeds, demand)');
+    '(30 native + 30 ERC20 quote) match the reference model exactly ' +
+    '(clearing, allocations, payments, proceeds, demand)');
 }
 console.log('\nfuzz campaign complete: all invariants held');

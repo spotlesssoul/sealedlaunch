@@ -3,13 +3,16 @@
 // Secrets are never printed. Resumable: public state in
 // ../deployments/bsc-testnet.json; each step checks onchain state first.
 //
-// Flow: deploy SealedLaunchFactory -> Portal.newLauncher (salt fee 0.005)
-// -> fund 3 bidders -> commit -> reveal -> finalizeBatch xN ->
-// factory.launchAuction -> claimTokens + claimRefund per bidder ->
-// claimLeftover. Proceeds 3.0 tBNB clear the Portal creation floor
-// ($750 x totalSupply/poolToken = $1500 at the derived 50% pool ratio;
-// quote price $600 on testnet => 2.5 tBNB minimum poolQuote, verified
-// 2026-12-18 via Portal.graduationFloorV2 / launchQuoteConfig).
+// Flow: deploy SealedLaunchFlap implementation + SealedLaunchFactory
+// -> Portal.newLauncher (salt fee 0.005 tBNB) -> mint Flap test USD to
+// 3 bidders + fund bidder gas -> approve/commit -> approve/reveal ->
+// finalizeBatch xN -> factory.launchAuction -> claimTokens +
+// claimRefund per bidder -> claimLeftover. Dual-quote demo: quote is
+// Flap's BSC testnet test USD (mintable, no value); proceeds 3,000
+// test USD meet the Portal creation floor ($1,500) and graduation
+// floor ($3,000) at the derived 50% pool ratio. tBNB is gas + salt
+// fee only. Native-BNB mode remains supported by the contracts but
+// is not the demo path.
 // Bidder salts are fresh 32-byte CSPRNG values persisted only in
 // ../deployments/.salts.local.json (gitignored, chmod 600) so the run
 // is resumable without ever publishing a salt before reveal.
@@ -41,6 +44,7 @@ const pub = createPublicClient({ chain, transport: http() });
 
 const PORTAL = '0x000042108465206185A077Edc3F3fd2b49060000';
 const GUARDIAN = '0x00004d58290854c5E9880F4b5B1993c6Ad8b0000'; // per factory NatSpec (official LaunchVaultAddresses)
+const TEST_USD = '0x190C989D5665a0e404B444b53CAE9AbCfb600157'; // Flap testnet USD, 18 decimals, mintable
 // Vanity salt mined 2026-12-18. Prediction formula verified against 3 live
 // FlapSaltLocked events: CREATE2(from=Portal, salt, EIP-1167 init code to
 // FlapDirectTaxToken impl 0x7777c57ff7dc441c1715b2e36fa581c48b782222).
@@ -52,27 +56,29 @@ const predictedToken = getContractAddress({ from: PORTAL, salt: toBytes(SALT),
   opcode: 'CREATE2' });
 
 const CONFIG = {
-  name: 'Sealed Launch', symbol: 'SEAL', meta: '', salt: SALT,
-  auctionSupply: parseEther('200000'), minimumRaise: parseEther('2.6'),
-  // Ticket 0.02: revealed bids are capped at 100x ticket = 2 tBNB
+  name: 'Sealed Launch', symbol: 'SEAL', meta: '', quoteToken: TEST_USD,
+  salt: SALT,
+  auctionSupply: parseEther('240000'), minimumRaise: parseEther('3000'),
+  // Ticket 20 test USD: revealed bids capped at 100x ticket = 2,000
   // (last-revealer abort bound), so every demo bid is inside the bound.
-  ticketDeposit: parseEther('0.02'), reservePrice: 5_000_000_000_000n, // 5e-6 BNB/token
-  capPerAddress: parseEther('100000'),
+  ticketDeposit: parseEther('20'), reservePrice: 12_500_000_000_000_000n, // 0.0125 USD/token
+  capPerAddress: parseEther('80000'),
   commitDuration: 180n, revealDuration: 180n, buyTaxRate: 300, sellTaxRate: 500,
   antiFarmerDuration: 86400, taxDuration: 2592000, // 1 day / 30 days, declared
 };
-// Clearing price lands within 0.1% below 15e-6 (bidder3 maxPrice);
-// payments ~= 200k * 15e-6 = 3.0 tBNB proceeds >= minimumRaise 2.6.
-// poolToken is derived: proceeds / clearingPrice ~= 200k, total supply
-// ~= 400k, pool opens at the clearing price. Creation floor =
-// $750 x totalSupply/poolToken ~= $1500 = 2.5 tBNB < 3.0 proceeds.
-// Bids total 3.57 + tickets 0.06 = 3.63; refunds return ~0.63.
+// Demand at the reserve is capped at 80k per bidder = 240k supply, so
+// clearing is exactly the reserve 0.0125; payments = 3 x 1,000 =
+// 3,000 test USD proceeds. poolToken derived = 240k, total supply
+// 480k (50% pool), pool opens at the clearing price. Creation floor
+// $1,500 and graduation floor $3,000 both met. Bids total 3,670 +
+// tickets 60; refunds return 730 test USD.
 const BIDS = [
-  { role: 'BIDDER1', bid: parseEther('1.47'), maxPrice: 20_000_000_000_000n },
-  { role: 'BIDDER2', bid: parseEther('1.2'), maxPrice: 18_000_000_000_000n },
-  { role: 'BIDDER3', bid: parseEther('0.9'), maxPrice: 15_000_000_000_000n },
+  { role: 'BIDDER1', bid: parseEther('1470'), maxPrice: 20_000_000_000_000_000n },
+  { role: 'BIDDER2', bid: parseEther('1200'), maxPrice: 18_000_000_000_000_000n },
+  { role: 'BIDDER3', bid: parseEther('1000'), maxPrice: 15_000_000_000_000_000n },
 ];
-const REQUIRED_DEPLOYER = parseEther('3.75'); // salt .005 + bids/tickets 3.63 + gas buffer
+// tBNB only: salt fee 0.005 + bidder gas 3 x 0.01 + deploy/launch gas.
+const REQUIRED_DEPLOYER = parseEther('0.05');
 
 // --- env (never log values) ---
 const env = {};
@@ -88,6 +94,7 @@ const statePath = join(root, 'deployments', 'bsc-testnet.json');
 mkdirSync(dirname(statePath), { recursive: true });
 const state = existsSync(statePath) ? JSON.parse(readFileSync(statePath, 'utf8')) : {};
 state.chainId = 97; state.portal = PORTAL; state.deployer = deployer.address;
+state.quoteToken = TEST_USD; state.quoteMode = 'ERC20_TEST_USD';
 state.salt = SALT; state.predictedToken = predictedToken;
 state.bidders = BIDS.map((b) => account(b.role).address);
 const save = () => writeFileSync(statePath, JSON.stringify(state, null, 2) + '\n');
@@ -123,6 +130,7 @@ execFileSync(solc, ['--bin', '--abi', '--optimize', '--optimize-runs', '200',
   join(root, 'contracts', 'SealedLaunchFactory.sol'),
   '-o', join(root, 'test', 'out'), '--overwrite'], { stdio: 'inherit' });
 const factoryBin = '0x' + readFileSync(join(root, 'test', 'out', 'SealedLaunchFactory.bin'), 'utf8').trim();
+const implBin = '0x' + readFileSync(join(root, 'test', 'out', 'SealedLaunchFlap.bin'), 'utf8').trim();
 const factoryAbi = JSON.parse(readFileSync(join(root, 'test', 'out', 'SealedLaunchFactory.abi'), 'utf8'));
 const launcherAbi = JSON.parse(readFileSync(join(root, 'test', 'out', 'SealedLaunchFlap.abi'), 'utf8'));
 const portalAbi = parseAbi([
@@ -130,7 +138,16 @@ const portalAbi = parseAbi([
   'function newLauncher(address launcherFactory, bytes data) payable returns (address)',
   'function getSaltLock(bytes32) view returns (address,uint8,bool)',
   'function getLauncher(address) view returns ((address launcherFactory))',
+  'function launchQuoteConfig(uint8,address) view returns (bool,uint256)',
+  'function quoteTokenCreationDisabled(address) view returns (bool)',
   'event FlapNewLauncherCreated(address launcher, address launcherFactory, address creator, string description)',
+]);
+const quoteAbi = parseAbi([
+  'function decimals() view returns (uint8)',
+  'function balanceOf(address) view returns (uint256)',
+  'function allowance(address,address) view returns (uint256)',
+  'function mint(address,uint256)',
+  'function approve(address,uint256) returns (bool)',
 ]);
 
 // --- preflight ---
@@ -145,8 +162,16 @@ console.log('salt lock locker', lock[0], 'used', lock[2]);
 if (!state.launcher && lock[0] !== '0x0000000000000000000000000000000000000000') {
   throw new Error('salt already locked by ' + lock[0] + ' but no launcher in state; re-mine salt');
 }
+const quoteCfg = await read(PORTAL, portalAbi, 'launchQuoteConfig', [0, TEST_USD]);
+const quoteDisabled = await read(PORTAL, portalAbi, 'quoteTokenCreationDisabled', [TEST_USD]);
+const quoteDecimals = await read(TEST_USD, quoteAbi, 'decimals');
+console.log('test USD quote enabled', quoteCfg[0], 'priceUsd', formatEther(quoteCfg[1]),
+  'creationDisabled', quoteDisabled, 'decimals', quoteDecimals);
+if (!quoteCfg[0] || quoteDisabled || quoteDecimals !== 18) {
+  throw new Error('test USD quote pair not usable on Portal');
+}
 if (bal < REQUIRED_DEPLOYER && !state.factory) {
-  state.status = 'BLOCKED_FUNDING';
+  state.status = 'BLOCKED_GAS';
   state.requiredDeployerTbnb = formatEther(REQUIRED_DEPLOYER);
   state.deployerBalanceTbnb = formatEther(bal);
   save();
@@ -155,10 +180,17 @@ if (bal < REQUIRED_DEPLOYER && !state.factory) {
   process.exit(2);
 }
 
-// 1. factory
+// 1. implementation + factory (EIP-1167 clones per launcher)
+if (!state.implementation) {
+  const hash = await send('deployImplementation', deployer, { data: implBin });
+  const rcpt = await pub.getTransactionReceipt({ hash });
+  state.implementation = rcpt.contractAddress; save();
+}
+console.log('implementation', state.implementation);
 if (!state.factory) {
   const data = factoryBin + encodeAbiParameters(
-    [{ type: 'address' }, { type: 'address' }], [PORTAL, GUARDIAN]).slice(2);
+    [{ type: 'address' }, { type: 'address' }, { type: 'address' }],
+    [PORTAL, GUARDIAN, state.implementation]).slice(2);
   const hash = await send('deployFactory', deployer, { data });
   const rcpt = await pub.getTransactionReceipt({ hash });
   state.factory = rcpt.contractAddress; save();
@@ -170,7 +202,8 @@ if (!state.launcher) {
   const configData = encodeAbiParameters([{
     type: 'tuple', components: [
       { name: 'name', type: 'string' }, { name: 'symbol', type: 'string' },
-      { name: 'meta', type: 'string' }, { name: 'salt', type: 'bytes32' },
+      { name: 'meta', type: 'string' }, { name: 'quoteToken', type: 'address' },
+      { name: 'salt', type: 'bytes32' },
       { name: 'auctionSupply', type: 'uint256' }, { name: 'minimumRaise', type: 'uint256' },
       { name: 'ticketDeposit', type: 'uint256' }, { name: 'reservePrice', type: 'uint256' },
       { name: 'capPerAddress', type: 'uint256' }, { name: 'commitDuration', type: 'uint64' },
@@ -211,14 +244,35 @@ function bidderSalt(role) {
   return salts[role];
 }
 
-// 3. fund bidders + commit
+// 3. fund bidder gas + mint test USD + approve ticket + commit
 for (const b of BIDS) {
   const acct = account(b.role);
-  const need = b.bid + CONFIG.ticketDeposit + parseEther('0.01');
+  const gasNeed = parseEther('0.01');
   const bb = await pub.getBalance({ address: acct.address });
   const p = await read(launcher, launcherAbi, 'participantOf', [acct.address]);
-  if (p[0] === '0x' + '0'.repeat(64) && bb < need) {
-    await send('fund-' + b.role, deployer, { to: acct.address, value: need - bb });
+  if (p[0] === '0x' + '0'.repeat(64) && bb < gasNeed) {
+    await send('fundGas-' + b.role, deployer, { to: acct.address, value: gasNeed - bb });
+  }
+  if (p[0] === '0x' + '0'.repeat(64)) {
+    const qbal = await read(TEST_USD, quoteAbi, 'balanceOf', [acct.address]);
+    const qneed = b.bid + CONFIG.ticketDeposit;
+    if (qbal < qneed) {
+      const { request } = await pub.simulateContract({ account: acct, address: TEST_USD,
+        abi: quoteAbi, functionName: 'mint', args: [acct.address, qneed - qbal] });
+      const hash = await wallet(acct).writeContract(request);
+      await pub.waitForTransactionReceipt({ hash });
+      state.txs['mintQuote-' + b.role] = hash; save();
+      console.log('mint test USD', b.role, hash);
+    }
+    const allow = await read(TEST_USD, quoteAbi, 'allowance', [acct.address, launcher]);
+    if (allow < CONFIG.ticketDeposit) {
+      const { request } = await pub.simulateContract({ account: acct, address: TEST_USD,
+        abi: quoteAbi, functionName: 'approve', args: [launcher, CONFIG.ticketDeposit] });
+      const hash = await wallet(acct).writeContract(request);
+      await pub.waitForTransactionReceipt({ hash });
+      state.txs['approveTicket-' + b.role] = hash; save();
+      console.log('approve ticket', b.role, hash);
+    }
   }
   if (p[0] === '0x' + '0'.repeat(64)) {
     const salt = bidderSalt(b.role);
@@ -228,7 +282,7 @@ for (const b of BIDS) {
        { type: 'uint256' }, { type: 'bytes32' }, { type: 'address' }],
       [97n, launcher, b.bid, b.maxPrice, salt, acct.address]));
     const { request } = await pub.simulateContract({ account: acct, address: launcher,
-      abi: launcherAbi, functionName: 'commit', args: [commitment], value: CONFIG.ticketDeposit });
+      abi: launcherAbi, functionName: 'commit', args: [commitment] });
     const hash = await wallet(acct).writeContract(request);
     const rcpt = await pub.waitForTransactionReceipt({ hash });
     if (rcpt.status !== 'success') throw new Error('commit reverted ' + b.role);
@@ -244,8 +298,20 @@ for (const b of BIDS) {
   const p = await read(launcher, launcherAbi, 'participantOf', [acct.address]);
   if (!p[5]) {
     const salt = bidderSalt(b.role);
+    // Approve the bid only now (reveal phase) so the exact-bid
+    // allowance cannot leak the bid during commit.
+    const allow = await read(TEST_USD, quoteAbi, 'allowance', [acct.address, launcher]);
+    if (allow < b.bid) {
+      const { request: approveReq } = await pub.simulateContract({ account: acct,
+        address: TEST_USD, abi: quoteAbi, functionName: 'approve',
+        args: [launcher, b.bid] });
+      const approveHash = await wallet(acct).writeContract(approveReq);
+      await pub.waitForTransactionReceipt({ hash: approveHash });
+      state.txs['approveBid-' + b.role] = approveHash; save();
+      console.log('approve bid', b.role, approveHash);
+    }
     const { request } = await pub.simulateContract({ account: acct, address: launcher,
-      abi: launcherAbi, functionName: 'reveal', args: [b.bid, b.maxPrice, salt], value: b.bid });
+      abi: launcherAbi, functionName: 'reveal', args: [b.bid, b.maxPrice, salt] });
     const hash = await wallet(acct).writeContract(request);
     const rcpt = await pub.waitForTransactionReceipt({ hash });
     if (rcpt.status !== 'success') throw new Error('reveal reverted ' + b.role);
@@ -268,7 +334,7 @@ for (let batch = 0; !(await read(launcher, launcherAbi, 'finalized')); batch++) 
 state.clearingPrice = (await read(launcher, launcherAbi, 'clearingPrice')).toString();
 state.proceeds = formatEther(await read(launcher, launcherAbi, 'proceeds'));
 state.totalAllocated = formatEther(await read(launcher, launcherAbi, 'totalAllocated'));
-console.log('clearingPrice', state.clearingPrice, 'proceeds', state.proceeds, 'tBNB');
+console.log('clearingPrice', state.clearingPrice, 'proceeds', state.proceeds, 'test USD');
 save();
 
 // 6. launch via factory (creator-gated)

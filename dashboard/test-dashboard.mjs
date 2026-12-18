@@ -55,50 +55,62 @@ check('copycat commitment is useless (bidder bound into hash)', () => {
   ok(mine !== copycat, 'hash must differ per bidder');
 });
 
+// Dashboard simulation scale = planned test-USD demo scale.
 const PARAMS = {
-  ticket: parseUnits('0.02'), supply: parseUnits('1000'),
-  reserve: parseUnits('0.001'), cap: parseUnits('400'),
+  ticket: parseUnits('20'), supply: parseUnits('1000'),
+  reserve: parseUnits('3'), cap: parseUnits('400'),
 };
 const P = (n, bid, maxPrice, revealed = true) => ({
   name: n, address: '0x' + n.charCodeAt(0).toString(16).padStart(40, '0'),
   bid: parseUnits(bid), maxPrice: parseUnits(maxPrice), revealed,
 });
 
-check('dashboard default scenario = contract happy path + forfeited ticket', () => {
-  // Same bids as test/run-tests.mjs BIDS, plus a non-revealer.
+check('dashboard default scenario (test USD) = demo happy path + forfeited ticket', () => {
+  // Same bids as the dashboard defaults: You 1500@6, B 1000@4, C 1000@3,
+  // plus D who never reveals (bid at the 100x ticket bound).
   const r = finalizeAuction([
-    P('A', '2', '0.004'), P('B', '1', '0.002'), P('C', '1', '0.001'),
-    P('D', '2', '0.010', false), // never reveals; bid at 100x ticket bound
+    P('A', '1500', '6'), P('B', '1000', '4'), P('C', '1000', '3'),
+    P('D', '2000', '30', false),
   ], PARAMS);
-  eq(r.clearingPrice, PARAMS.reserve, 'clearing = reserve');
+  eq(r.clearingPrice, PARAMS.reserve, 'clearing = reserve (3 test USD)');
+  eq(r.results[0].allocation, parseUnits('375'), 'You allocation 375');
+  // Pro-rata floors to the wei: B/C land 1 wei below 312.5.
+  ok(r.results[1].allocation <= parseUnits('312.5') &&
+     r.results[1].allocation > parseUnits('312.5') - 2n, 'B allocation ~312.5');
+  eq(r.results[1].allocation, r.results[2].allocation, 'B and C equal fill');
+  ok(r.payments <= parseUnits('3000') &&
+     r.payments > parseUnits('3000') - 10n,
+     'payments hit the 3,000 test USD target (wei dust below)');
   for (const res of r.results.slice(0, 3)) {
-    eq(res.allocation, (1000n * 10n ** 18n) / 3n, 'pro-rata 1000/3');
     eq(res.refund, res.bid - res.payment + PARAMS.ticket, 'refund formula');
   }
   eq(r.forfeited, PARAMS.ticket, 'non-revealer ticket forfeited');
-  eq(r.proceeds, r.payments + PARAMS.ticket, 'proceeds = payments + forfeited');
+  ok(r.proceeds <= parseUnits('3020') &&
+     r.proceeds > parseUnits('3020') - 10n,
+     'proceeds = ~3,000 payments + 20 forfeited ticket');
   ok(r.invariantHolds, 'refunds + proceeds == tickets + revealed bids');
 });
 
 check('clearing price rises above reserve; uniform price for all', () => {
   const r = finalizeAuction(
-    [P('A', '2', '0.004'), P('B', '1', '0.002'), P('C', '1', '0.001')],
+    [P('A', '1500', '6'), P('B', '1000', '4'), P('C', '1000', '3')],
     { ...PARAMS, supply: parseUnits('500') });
-  // Exact covering price is 0.002; declared 0.1% tolerance applies.
-  ok(r.clearingPrice <= parseUnits('0.002'), 'clearing <= exact 0.002');
-  ok(r.clearingPrice > parseUnits('0.001998'), 'clearing within 0.1% of exact');
-  ok(r.results[0].allocation <= parseUnits('250') &&
-     r.results[0].allocation > parseUnits('249'), 'A allocation ~250');
-  eq(r.results[0].allocation, r.results[1].allocation, 'A and B equal demand, equal fill');
+  // Exact covering price is 4 test USD; declared 0.1% tolerance applies.
+  ok(r.clearingPrice <= parseUnits('4'), 'clearing <= exact 4');
+  ok(r.clearingPrice > parseUnits('3.996'), 'clearing within 0.1% of exact');
+  ok(r.results[0].allocation <= parseUnits('300') &&
+     r.results[0].allocation > parseUnits('299'), 'A allocation ~300');
+  ok(r.results[1].allocation <= parseUnits('200') &&
+     r.results[1].allocation > parseUnits('199'), 'B allocation ~200 (pro-rata 3:2)');
   eq(r.results[2].allocation, 0n, 'C priced out (maxPrice < clearing)');
-  ok(r.results[0].payment <= parseUnits('0.5') &&
-     r.results[0].payment > parseUnits('0.499'), 'A pays clearing (~0.5), not max');
-  eq(r.results[2].refund, parseUnits('1.02'), 'C full bid + ticket back');
+  ok(r.results[0].payment <= parseUnits('1200') &&
+     r.results[0].payment > parseUnits('1196'), 'A pays clearing (~1200), not max');
+  eq(r.results[2].refund, parseUnits('1020'), 'C full bid + ticket back');
   ok(r.invariantHolds, 'invariant');
 });
 
 check('sniper reordering cannot change allocations', () => {
-  const set = [P('A', '2', '0.004'), P('B', '1', '0.002'), P('C', '1', '0.001')];
+  const set = [P('A', '1500', '6'), P('B', '1000', '4'), P('C', '1000', '3')];
   const fwd = finalizeAuction(set, PARAMS);
   const rev = finalizeAuction([...set].reverse(), PARAMS);
   eq(fwd.clearingPrice, rev.clearingPrice, 'same clearing');
@@ -113,6 +125,10 @@ check('parse/format units round-trip, no floats', () => {
   eq(parseUnits('0.001'), 10n ** 15n, 'parse 0.001');
   eq(formatUnits(parseUnits('2.5')), '2.5', 'round-trip');
   eq(formatUnits((1000n * 10n ** 18n) / 3n, 18, 4), '333.3333', 'format pro-rata');
+  eq(formatUnits(parseUnits('3020') - 6n, 18, 4), '3020',
+     'display rounds wei dust instead of truncating to 3019.9999');
+  eq(formatUnits(parseUnits('312.5') - 1n, 18, 4), '312.5',
+     'display rounds 1-wei-below allocation to 312.5');
 });
 
 check('domain separation: replay across launcher/chain hashes differ', () => {
@@ -140,15 +156,15 @@ check('CSPRNG salt: 32 bytes, fresh each call, weak lengths rejected', () => {
 });
 
 check('clearing tolerance: within 0.1% below exact covering price', () => {
-  // 200 identical bids of 2 at max 10 (reserve 0.001): exact covering
-  // price for 1000 supply is 0.4; model must land in (0.3996, 0.4].
+  // 200 identical bids of 2000 at max 15000 (reserve 3): exact covering
+  // price for 1000 supply is 400; model must land in (399.6, 400].
   const set = Array.from({ length: 200 }, (_, i) => ({
     name: 'P' + i, address: '0x' + (0x3000 + i).toString(16).padStart(40, '0'),
-    bid: parseUnits('2'), maxPrice: parseUnits('10'), revealed: true,
+    bid: parseUnits('2000'), maxPrice: parseUnits('15000'), revealed: true,
   }));
   const r = finalizeAuction(set, { ...PARAMS, cap: parseUnits('1000') });
-  ok(r.clearingPrice <= parseUnits('0.4'), 'never above exact price');
-  ok(r.clearingPrice > parseUnits('0.3996'), 'within 0.1% below exact');
+  ok(r.clearingPrice <= parseUnits('400'), 'never above exact price');
+  ok(r.clearingPrice > parseUnits('399.6'), 'within 0.1% below exact');
   ok(r.invariantHolds, 'invariant under tolerance clearing');
 });
 
@@ -201,7 +217,8 @@ check('multi-view shell: sticky top menu, BNB theme, honest status', () => {
      'desktop top menu is compact and proportional, not banner-sized');
   ok(/@media \(max-width: 560px\)[\s\S]*?\.top-link \{ min-height: 42px;/.test(css),
      'mobile top-menu links keep a usable touch target while staying compact');
-  ok(html.includes('funding blocker 3.75 tBNB'), 'funding blocker visible in header');
+  ok(html.includes('dual-quote demo in test USD (tBNB = gas only)'), 'dual-quote demo status visible in header');
+  ok(!html.includes('funding blocker'), 'stale funding-blocker claim removed');
   ok(js.includes('el.hidden = el.dataset.view !== view.key'),
      'menu click replaces the active view instead of anchor-scrolling');
   ok(js.includes("window.scrollTo({ top: 0"),
@@ -282,10 +299,50 @@ check('commitment preview, input lock, repo link, and funding status regressions
      'wrong sealedlaunch-flap repository name is absent');
   ok(!activeDocs.includes('0.00025'),
      'stale 0.00025 tBNB balance claim is absent');
-  ok(html.includes('as of 18 Dec 2026') &&
-     html.includes('allocation request has been sent to the official BNB Hack group') &&
+  ok(html.includes('former blocker removed by the dual-quote pivot') &&
      html.includes('does not display a current balance'),
-     'funding status is dated, accurate, and makes no static balance claim');
+     'funding status explains the pivot and makes no static live-balance claim');
+});
+
+check('dual-quote demo facts consistent across dashboard + docs', () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const read = (...parts) => readFileSync(join(here, ...parts), 'utf8');
+  const html = read('index.html'), js = read('app.js');
+  const docs = [
+    read('README.md'), read('..', 'README.md'), read('..', 'DESIGN.md'),
+    read('..', 'deployments', 'DEPLOYMENT.md'),
+    read('..', 'deployments', 'FUNDING-OPTIONS.md'),
+  ].join('\n');
+  const TEST_USD = '0x190C989D5665a0e404B444b53CAE9AbCfb600157';
+  for (const [name, text] of [['dashboard html', html], ['docs', docs]]) {
+    ok(text.includes(TEST_USD), name + ' names the Flap test USD/USDT quote');
+    ok(text.includes('address(0)'), name + ' explains native-BNB quote mode');
+    ok(/mintable/i.test(text) && /no (real )?value/i.test(text),
+       name + ' states test USD is mintable with no value');
+    ok(!/funding blocker|BLOCKED_FUNDING|3\.75 tBNB needed/i.test(text),
+       name + ' carries no stale funding-blocker claim');
+    ok(/not deployed live|not deployed/i.test(text) && /not submitted/i.test(text),
+       name + ' keeps honest not-deployed / not-submitted status');
+  }
+  ok(html.includes('creation floor 1,500') && html.includes('graduation floor 3,000'),
+     'dashboard states creation/graduation floors');
+  ok(html.includes('0.0065 tBNB') && html.includes('0.02 safe reserve') &&
+     html.includes('deployer holds 0.1 tBNB'),
+     'dashboard states gas estimate, safe reserve, deployer balance');
+  ok(/fee-on-transfer/i.test(html + docs) && /balance[- ]delta/i.test(html + docs),
+     'fee-on-transfer rejection via balance-delta documented');
+  ok(/rebasing/i.test(html + docs) && /blacklist/i.test(html + docs) &&
+     /not supported/i.test(html + docs),
+     'rebasing/paused/blacklist quote tokens declared unsupported');
+  ok(js.includes("' test USD'") && !js.includes("' BNB'"),
+     'simulation amounts are labelled test USD, never BNB');
+  ok(html.includes('value="1500"') && html.includes('Bid size (test USD)'),
+     'simulation defaults match the test-USD demo scale');
+  const cfg = JSON.parse(read('..', 'deployments', 'bsc-testnet.json'));
+  eq(cfg.quoteToken, TEST_USD, 'demo config quote = Flap test USD');
+  eq(cfg.status, 'NOT_DEPLOYED', 'demo config clearly not deployed');
+  eq(cfg.proceedsTargetTestUsd, '3000', 'proceeds target 3,000 test USD');
+  eq(Object.keys(cfg.txs).length, 0, 'no live txs recorded');
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

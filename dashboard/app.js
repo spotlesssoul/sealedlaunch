@@ -1,5 +1,11 @@
 /* SealedLaunch judge-path dashboard.
    Local, in-browser simulation only: no wallet, no network, no chain calls.
+   The contract is dual-quote: quoteToken == address(0) means native BNB;
+   otherwise the quote is an 18-decimal ERC20 enabled in the Flap Portal.
+   This simulation models the planned live demo quote — Flap's BSC-testnet
+   test USD/USDT (mintable from the official faucet, no real value) — so
+   every simulated amount below is denominated in test USD, not BNB.
+   tBNB in the demo is only gas plus the 0.005 salt-lock fee.
    The auction math below mirrors contracts/SealedLaunch.sol exactly
    (BigInt wei arithmetic, same demand function, same binary search,
    same pro-rata allocation, payment and refund formulas).
@@ -209,11 +215,21 @@ function parseUnits(text, decimals = 18) {
     BigInt(frac.padEnd(decimals, '0') || '0');
 }
 function formatUnits(value, decimals = 18, maxFrac = 6) {
-  const v = BigInt(value);
+  // Round half-up at the displayed precision (display only; the money
+  // path stays exact BigInt). Truncation would show pro-rata wei dust
+  // as e.g. 3019.9999 instead of 3020.
+  let v = BigInt(value);
+  if (maxFrac < decimals) {
+    const drop = 10n ** BigInt(decimals - maxFrac);
+    const rem = v % drop;
+    v = v / drop + (rem * 2n >= drop ? 1n : 0n);
+    decimals = maxFrac;
+  }
   const base = 10n ** BigInt(decimals);
   const whole = (v / base).toString();
-  let frac = (v % base).toString().padStart(decimals, '0').slice(0, maxFrac);
-  frac = frac.replace(/0+$/, '');
+  let frac = decimals
+    ? (v % base).toString().padStart(decimals, '0').replace(/0+$/, '')
+    : '';
   return frac ? whole + '.' + frac : whole;
 }
 
@@ -248,7 +264,7 @@ globalThis.SealedLaunchSim = SealedLaunchSim; // Node ESM test harness (package 
 /* ------------------------------------------------------------------ */
 if (typeof document !== 'undefined') {
   const $ = (id) => document.getElementById(id);
-  const BNB = (wei) => formatUnits(wei, 18, 6) + ' BNB';
+  const QUOTE = (wei) => formatUnits(wei, 18, 4) + ' test USD';
   const TOK = (v) => formatUnits(v, 18, 4) + ' tokens';
   const short = (a) => a.slice(0, 6) + '…' + a.slice(-4);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
@@ -295,10 +311,13 @@ if (typeof document !== 'undefined') {
   }
 
   // Fixed auction parameters for the simulation (same shape as the test suite).
+  // Scaled to the planned test-USD demo: 1,000 auction tokens at a
+  // 3 test USD reserve target ~3,000 test USD of proceeds (the Portal
+  // graduation floor at 50% pool share; creation floor is 1,500).
   const PARAMS = {
-    ticket: parseUnits('0.02'),          // fixed ticket deposit
+    ticket: parseUnits('20'),            // fixed ticket deposit, test USD
     supply: parseUnits('1000'),          // auction token supply
-    reserve: parseUnits('0.001'),        // reserve price, BNB per token
+    reserve: parseUnits('3'),            // reserve price, test USD per token
     cap: parseUnits('400'),              // per-address allocation cap
   };
   // Contract bounds mirrored in the client: bid <= 100x ticket (abort
@@ -312,9 +331,9 @@ if (typeof document !== 'undefined') {
   // Preset salts are generated fresh with the CSPRNG at commit time,
   // never hard-coded: a known/weak salt would leak the sealed bid.
   const PRESETS = [
-    { name: 'Bidder B', address: '0x0000000000000000000000000000000000001002', bid: '1', maxPrice: '0.002' },
-    { name: 'Bidder C', address: '0x0000000000000000000000000000000000001003', bid: '1', maxPrice: '0.001' },
-    { name: 'Bidder D (never reveals)', address: '0x0000000000000000000000000000000000001004', bid: '2', maxPrice: '0.010', neverReveals: true },
+    { name: 'Bidder B', address: '0x0000000000000000000000000000000000001002', bid: '1000', maxPrice: '4' },
+    { name: 'Bidder C', address: '0x0000000000000000000000000000000000001003', bid: '1000', maxPrice: '3' },
+    { name: 'Bidder D (never reveals)', address: '0x0000000000000000000000000000000000001004', bid: '2000', maxPrice: '30', neverReveals: true },
   ];
 
   let phase = 'setup'; // setup -> committed -> revealed -> cleared
@@ -388,7 +407,7 @@ if (typeof document !== 'undefined') {
     if (!/^0x[0-9a-f]{40}$/.test(address)) throw new Error('address must be 0x + 40 hex chars');
     if (!/^0x[0-9a-f]{64}$/.test(salt)) throw new Error('salt must be 0x + 64 hex chars');
     if (bid === 0n || maxPrice === 0n) throw new Error('bid and max price must be > 0 (contract reverts BadReveal)');
-    if (bid > MAX_BID) throw new Error('bid exceeds 100x ticket bound (max ' + formatUnits(MAX_BID) + ' BNB; contract reverts BidExceedsTicketBound)');
+    if (bid > MAX_BID) throw new Error('bid exceeds 100x ticket bound (max ' + formatUnits(MAX_BID) + ' test USD; contract reverts BidExceedsTicketBound)');
     if (maxPrice > MAX_MAXPRICE) throw new Error('max price exceeds 10000x reserve bound (contract reverts BadReveal)');
     return { name: 'You', address, bid, maxPrice, salt, neverReveals: false };
   }
@@ -400,9 +419,9 @@ if (typeof document !== 'undefined') {
       return `<tr>
         <td><strong>${esc(p.name)}</strong><br><code>${short(p.address)}</code></td>
         <td><code class="hash">${p.commitment.slice(0, 18)}…</code></td>
-        <td>${BNB(PARAMS.ticket)} <span class="muted">(fixed)</span></td>
-        <td>${revealed ? BNB(p.bid) : '<span class="sealed">sealed</span>'}</td>
-        <td>${revealed ? formatUnits(p.maxPrice, 18, 6) + ' BNB' : '<span class="sealed">sealed</span>'}</td>
+        <td>${QUOTE(PARAMS.ticket)} <span class="muted">(fixed)</span></td>
+        <td>${revealed ? QUOTE(p.bid) : '<span class="sealed">sealed</span>'}</td>
+        <td>${revealed ? formatUnits(p.maxPrice, 18, 4) + ' test USD' : '<span class="sealed">sealed</span>'}</td>
         <td>${revealed ? '<span class="badge ok">revealed</span>'
           : p.committed ? '<span class="badge">committed</span>' : '<span class="badge muted">—</span>'}</td>
       </tr>`;
@@ -428,8 +447,8 @@ if (typeof document !== 'undefined') {
       $('preview-hash').textContent = participants[0].commitment;
       $('preview-error').textContent = '';
       $('commitment-box').hidden = false;
-      logLine(`commit() × ${participants.length} — each paid the fixed ${BNB(PARAMS.ticket)} ticket; only hashes are on-chain.`, 'ok');
-      logLine('Observer view: addresses + participation visible; bid size and max price are NOT in the transaction (msg.value is the fixed ticket).');
+      logLine(`commit() × ${participants.length} — each paid the fixed ${QUOTE(PARAMS.ticket)} ticket; only hashes are on-chain.`, 'ok');
+      logLine('Observer view: addresses + participation visible; bid size and max price are NOT in the transaction (the amount paid at commit is the fixed ticket in both quote modes).');
       renderChainView();
       setPhase('committed');
     } catch (e) { logLine('Commit rejected locally: ' + e.message, 'err'); }
@@ -441,7 +460,7 @@ if (typeof document !== 'undefined') {
     if (recomputed !== p.commitment) return { ok: false, error: 'BadReveal — hash does not match the commitment' };
     if (bid > MAX_BID) return { ok: false, error: 'BidExceedsTicketBound — bid > 100x ticket' };
     if (maxPrice > MAX_MAXPRICE) return { ok: false, error: 'BadReveal — maxPrice > 10000x reserve' };
-    if (paid !== bid) return { ok: false, error: 'UnderfundedReveal — msg.value must equal the bid exactly' };
+    if (paid !== bid) return { ok: false, error: 'UnderfundedReveal — the amount actually received must equal the bid exactly (native: msg.value; ERC20: balance-delta checked, so fee-on-transfer quotes are rejected)' };
     return { ok: true };
   }
 
@@ -449,7 +468,7 @@ if (typeof document !== 'undefined') {
     const you = participants[0];
     const tamperedBid = you.bid * 2n;
     const r = tryReveal(you, tamperedBid, you.maxPrice, you.salt, tamperedBid);
-    logLine(`Attack: reveal with a doubled bid (${BNB(tamperedBid)}) → revert ${r.error}. The commitment binds you to the sealed bid.`, 'err');
+    logLine(`Attack: reveal with a doubled bid (${QUOTE(tamperedBid)}) → revert ${r.error}. The commitment binds you to the sealed bid.`, 'err');
   }
   function doUnderfund() {
     const you = participants[0];
@@ -460,13 +479,13 @@ if (typeof document !== 'undefined') {
   function doReveal() {
     for (const p of participants) {
       if (p.neverReveals) {
-        logLine(`${p.name}: no reveal transaction. Ticket (${BNB(PARAMS.ticket)}) will be forfeited into proceeds.`, 'warn');
+        logLine(`${p.name}: no reveal transaction. Ticket (${QUOTE(PARAMS.ticket)}) will be forfeited into proceeds.`, 'warn');
         continue;
       }
       const r = tryReveal(p, p.bid, p.maxPrice, p.salt, p.bid);
       if (!r.ok) { logLine(`${p.name} reveal reverted: ${r.error}`, 'err'); continue; }
       p.revealed = true;
-      logLine(`reveal() ${p.name}: bid ${BNB(p.bid)}, maxPrice ${formatUnits(p.maxPrice, 18, 6)} BNB/token — now public. Paid in full.`, 'ok');
+      logLine(`reveal() ${p.name}: bid ${QUOTE(p.bid)}, maxPrice ${formatUnits(p.maxPrice, 18, 4)} test USD/token — now public. Paid in full.`, 'ok');
     }
     renderChainView();
     setPhase('revealed');
@@ -476,8 +495,8 @@ if (typeof document !== 'undefined') {
     const svg = $('demand-chart');
     const W = 640, H = 300, padL = 64, padR = 16, padT = 18, padB = 42;
     const revealed = participants.filter((p) => p.revealed);
-    const maxP = Math.max(...revealed.map((p) => Number(formatUnits(p.maxPrice, 18, 9))), 0.0012) * 1.15;
-    const minP = 0.0004;
+    const maxP = Math.max(...revealed.map((p) => Number(formatUnits(p.maxPrice, 18, 9))), 3.6) * 1.15;
+    const minP = 1.2;
     const demandTokens = (priceBnb) =>
       Number(formatUnits(demandAt(participants, parseUnits(priceBnb.toFixed(9)), PARAMS.cap), 18, 6));
     const maxD = Math.max(demandTokens(minP), 1100) * 1.08;
@@ -496,11 +515,11 @@ if (typeof document !== 'undefined') {
       <line x1="${padL}" y1="${y(supply)}" x2="${W - padR}" y2="${y(supply)}" class="chart-supply"/>
       <text x="${W - padR}" y="${y(supply) - 6}" text-anchor="end" class="chart-label">supply ${supply} tokens</text>
       <line x1="${x(clearing)}" y1="${padT}" x2="${x(clearing)}" y2="${H - padB}" class="chart-clearing"/>
-      <text x="${x(clearing) + 6}" y="${padT + 12}" class="chart-label accent">clearing ${clearing.toFixed(6)} BNB</text>
-      <line x1="${x(0.001)}" y1="${padT}" x2="${x(0.001)}" y2="${H - padB}" class="chart-reserve"/>
-      <text x="${x(0.001) + 6}" y="${H - padB - 8}" class="chart-label">reserve 0.001</text>
+      <text x="${x(clearing) + 6}" y="${padT + 12}" class="chart-label accent">clearing ${clearing.toFixed(4)} test USD</text>
+      <line x1="${x(3)}" y1="${padT}" x2="${x(3)}" y2="${H - padB}" class="chart-reserve"/>
+      <text x="${x(3) + 6}" y="${H - padB - 8}" class="chart-label">reserve 3</text>
       <path d="${path}" class="chart-demand" fill="none"/>
-      <text x="${padL}" y="${H - 10}" class="chart-label">price (BNB / token) →</text>
+      <text x="${padL}" y="${H - 10}" class="chart-label">price (test USD / token) →</text>
       <text x="8" y="${padT + 4}" class="chart-label">demand</text>
       <text x="8" y="${y(supply) + 4}" class="chart-label">${supply}</text>`;
   }
@@ -509,25 +528,25 @@ if (typeof document !== 'undefined') {
     const result = finalizeAuction(participants, PARAMS);
     const rows = result.results.map((r) => `<tr>
       <td><strong>${esc(r.name)}</strong><br><code>${short(r.address)}</code></td>
-      <td>${r.revealed ? BNB(r.bid) : '<span class="sealed">not revealed</span>'}</td>
+      <td>${r.revealed ? QUOTE(r.bid) : '<span class="sealed">not revealed</span>'}</td>
       <td>${r.revealed ? TOK(r.demand) : '—'}</td>
       <td><strong>${TOK(r.allocation)}</strong></td>
-      <td>${BNB(r.payment)}</td>
-      <td>${r.revealed ? BNB(r.refund) : '<span class="warn-text">ticket forfeited</span>'}</td>
+      <td>${QUOTE(r.payment)}</td>
+      <td>${r.revealed ? QUOTE(r.refund) : '<span class="warn-text">ticket forfeited</span>'}</td>
     </tr>`).join('');
     $('results-body').innerHTML = rows;
-    $('stat-clearing').textContent = formatUnits(result.clearingPrice, 18, 6) + ' BNB / token';
+    $('stat-clearing').textContent = formatUnits(result.clearingPrice, 18, 4) + ' test USD / token';
     $('stat-allocated').textContent = TOK(result.totalAllocated) + ' of ' + TOK(PARAMS.supply);
-    $('stat-proceeds').textContent = BNB(result.proceeds) +
-      ` (payments ${BNB(result.payments)} + forfeited ${BNB(result.forfeited)})`;
+    $('stat-proceeds').textContent = QUOTE(result.proceeds) +
+      ` (payments ${QUOTE(result.payments)} + forfeited ${QUOTE(result.forfeited)})`;
     $('stat-invariant').textContent = result.invariantHolds
-      ? `holds: refunds ${BNB(result.refunds)} + proceeds ${BNB(result.proceeds)} = tickets + revealed bids ${BNB(result.deposits)}`
+      ? `holds: refunds ${QUOTE(result.refunds)} + proceeds ${QUOTE(result.proceeds)} = tickets + revealed bids ${QUOTE(result.deposits)}`
       : 'VIOLATED — this should never happen';
     $('results-box').hidden = false;
     drawDemandChart(result);
-    logLine(`finalizeBatch(): uniform clearing price ${formatUnits(result.clearingPrice, 18, 6)} BNB/token; demand at clearing ${TOK(result.totalDemand)} vs supply ${TOK(PARAMS.supply)} → pro-rata fill.`, 'ok');
+    logLine(`finalizeBatch(): uniform clearing price ${formatUnits(result.clearingPrice, 18, 4)} test USD/token; demand at clearing ${TOK(result.totalDemand)} vs supply ${TOK(PARAMS.supply)} → pro-rata fill.`, 'ok');
     logLine('Everyone pays the same clearing price. Refund per revealed bidder = bid − payment + ticket (pull-based claimRefund()).');
-    logLine(`launch(): proceeds ${BNB(result.proceeds)} become the Flap pool quote side (poolQuote = proceeds, creatorBuyQuote = 0); winners claimTokens() for exactly their allocation.`);
+    logLine(`launch(): proceeds ${QUOTE(result.proceeds)} become the Flap pool quote side (poolQuote = proceeds, creatorBuyQuote = 0); winners claimTokens() for exactly their allocation.`);
     setPhase('cleared');
   }
 
@@ -573,14 +592,14 @@ if (typeof document !== 'undefined') {
       title: '3 · Transaction reordering (sniper / MEV ordering)',
       verdict: identical ? 'NO EFFECT — allocations identical' : 'EFFECT DETECTED (bug!)',
       body: `Finalize computed on the revealed set in forward order and in fully reversed order: clearing price ` +
-        `${formatUnits(forward.clearingPrice, 18, 6)} BNB in both, and every allocation matches to the wei. ` +
+        `${formatUnits(forward.clearingPrice, 18, 4)} test USD in both, and every allocation matches to the wei. ` +
         'Allocation is a function of the revealed bid set only — order cannot change it.',
     });
     // Attack 4: giant unfunded commit to scare / distort.
     out.push({
       title: '4 · Giant unfunded commit',
       verdict: 'REJECTED — UnderfundedReveal',
-      body: 'Commit is cheap (fixed ticket), but reveal must pay the full bid (msg.value == bid). A whale-sized commit that cannot pay reverts at reveal and never enters clearing; its ticket is forfeited.',
+      body: 'Commit is cheap (fixed ticket), but reveal must pay the full bid — native mode checks msg.value == bid, ERC20 mode checks the received balance delta, which also rejects fee-on-transfer quote tokens. A whale-sized commit that cannot pay reverts at reveal and never enters clearing; its ticket is forfeited.',
     });
 
     // Attack 5: replay the same commitment into another auction/chain.
@@ -604,7 +623,7 @@ if (typeof document !== 'undefined') {
       body: 'Reveal is sequential, so the last participant can abstain ' +
         'after seeing other bids — this option is bounded, not ' +
         'eliminated. Revealed bids are capped at 100x the fixed ticket ' +
-        '(' + formatUnits(MAX_BID) + ' BNB here), so aborting forfeits ' +
+        '(' + formatUnits(MAX_BID) + ' test USD here), so aborting forfeits ' +
         'at least 1% of the largest position anyone may enter, and the ' +
         'forfeited ticket goes into proceeds.',
     });
@@ -652,6 +671,6 @@ if (typeof document !== 'undefined') {
     updateCommitmentPreview();
     renderChainView();
     setPhase('setup');
-    logLine('Local simulation ready. No wallet, no network — the hash and clearing math run in your browser and mirror the contract.');
+    logLine('Local simulation ready (test-USD quote mode). No wallet, no network — the hash and clearing math run in your browser and mirror the contract.');
   });
 }

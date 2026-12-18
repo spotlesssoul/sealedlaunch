@@ -13,6 +13,15 @@ import {
 } from "./flap/IFlapPortal.sol";
 
 /// @notice Creator payload passed to `Portal.newLauncher(factory, data)`.
+/// @param quoteToken Quote asset: address(0) = native BNB; otherwise an
+///        18-decimal ERC20 whose (DIRECT_V2_POOL_TAX, quoteToken) pair
+///        is enabled on the Portal and not creation-disabled (checked
+///        at creation, before the salt-lock fee is spent). All amounts
+///        (ticket, bids, minimumRaise, reservePrice) are denominated in
+///        quote base units. Fee-on-transfer tokens are rejected by
+///        exact balance-delta checks; rebasing tokens are not
+///        supported and a paused/blacklisting quote token can block
+///        deposits/refunds.
 /// @param salt CREATE2 launch salt; must be vanity-mined so the predicted
 ///        token address ends in 0x7777 (Portal `lockSalt` rejects others).
 /// @param auctionSupply Token supply sold in the auction (18 decimals),
@@ -40,6 +49,7 @@ struct SealedLaunchConfig {
     string name;
     string symbol;
     string meta;
+    address quoteToken;
     bytes32 salt;
     uint256 auctionSupply;
     uint256 minimumRaise;
@@ -65,33 +75,41 @@ struct SealedLaunchConfig {
 ///            size + max price private during commit; addresses visible;
 ///            bids public at reveal; NOT anonymous, NOT anti-Sybil.
 ///         3. `launch()` (via factory, creator-gated) calls
-///            `Portal.launchTaxTokenV2{value: proceeds}` with
-///            `poolQuote = proceeds`, `creatorBuyQuote = 0`, and routes
-///            the auction supply back here via Distribution EXPLICIT.
+///            `Portal.launchTaxTokenV2` with `poolQuote = proceeds`
+///            and `creatorBuyQuote = 0` — native mode sends
+///            `value: proceeds`, ERC20 mode approves the Portal for
+///            exactly `proceeds` and sends `value: 0` — and routes the
+///            auction supply back here via Distribution EXPLICIT.
 ///         4. Portal calls `initializeDistribution`; this contract pulls
 ///            the full approved amount. Winners then `claimTokens()`
 ///            for exactly their auction allocation.
-/// @dev Immutable deployment (no proxy): `upgradeVaultImplementation` on
-///      the factory reverts, which the official factory base permits for
-///      immutable Launchers. The auction base records `creator` as the
-///      deploying factory; the human creator is `auctionCreator` here and
-///      the factory enforces it before triggering `launch()`.
+/// @dev Each Launcher is an EIP-1167 clone of one implementation,
+///      initialized atomically by the factory (the implementation
+///      itself is locked). Clones are immutable — no beacon, no
+///      upgrade path; `upgradeVaultImplementation` on the factory
+///      reverts, which the official factory base permits for immutable
+///      Launchers. The auction base records `creator` as the factory;
+///      the human creator is `auctionCreator` here and the factory
+///      enforces it before triggering `launch()`. Clone deployment
+///      also keeps the factory under the EIP-170 code-size limit:
+///      embedding the full Launcher creation code in the factory
+///      exceeded 24,576 bytes once dual-quote support was added.
 contract SealedLaunchFlap is
     SealedLaunch,
     IFlapStrategy,
     IFlapLauncherDescription
 {
-    address public immutable hub;
-    address public immutable auctionCreator;
-    bytes32 public immutable launchSalt;
+    address public hub;
+    address public auctionCreator;
+    bytes32 public launchSalt;
     /// @notice Derived at launch: proceeds * 1e18 / clearingPrice.
     uint256 public poolToken;
     /// @notice auctionSupply + poolToken, set at launch.
     uint256 public totalSupply;
-    uint16 public immutable buyTaxRate;
-    uint16 public immutable sellTaxRate;
-    uint32 public immutable antiFarmerDuration;
-    uint32 public immutable taxDuration;
+    uint16 public buyTaxRate;
+    uint16 public sellTaxRate;
+    uint32 public antiFarmerDuration;
+    uint32 public taxDuration;
     /// @notice Hard config bounds (Medium 6): taxes and durations are
     ///         declared, bounded parameters, never free creator config.
     uint16 public constant MAX_TAX_BPS = 1000; // 10% each side
@@ -108,6 +126,7 @@ contract SealedLaunchFlap is
     bool internal distributionInitialized;
     mapping(address => uint256) public tokensClaimed;
     bool public leftoverClaimed;
+    bool internal _flapInitialized;
 
     event PortalLaunched(
         address indexed token,
@@ -129,14 +148,30 @@ contract SealedLaunchFlap is
         _;
     }
 
+    /// @dev Locks the implementation itself; clones initialize once.
+    constructor() {
+        _flapInitialized = true;
+        _auctionInitialized = true;
+    }
+
+    /// @notice Initialize a fresh EIP-1167 clone. Called by the factory
+    ///         atomically in the Portal creation transaction.
     /// @param hub_ Flap Pool Launch Portal (BSC testnet:
     ///        0x000042108465206185A077Edc3F3fd2b49060000).
     /// @dev `msg.value` must be exactly the Portal salt-lock fee, forwarded
     ///      by the factory; the Launcher pays it itself so the lock is
-    ///      recorded against this contract.
-    constructor(address hub_, address auctionCreator_, SealedLaunchConfig memory c)
-        payable
-        SealedLaunch(
+    ///      recorded against this contract. The auction base records
+    ///      the factory (msg.sender here) as `creator`, so triggering
+    ///      `launch()` routes through the factory's creator gate.
+    function initialize(
+        address hub_,
+        address auctionCreator_,
+        SealedLaunchConfig memory c
+    ) external payable {
+        if (_flapInitialized) revert InvalidConfig();
+        _flapInitialized = true;
+        _initAuction(
+            c.quoteToken,
             c.ticketDeposit,
             c.auctionSupply,
             c.reservePrice,
@@ -144,8 +179,7 @@ contract SealedLaunchFlap is
             c.minimumRaise,
             c.commitDuration,
             c.revealDuration
-        )
-    {
+        );
         if (
             hub_ == address(0) || auctionCreator_ == address(0) ||
             c.salt == bytes32(0) || c.auctionSupply == 0 ||
@@ -169,6 +203,17 @@ contract SealedLaunchFlap is
         tokenSymbol = c.symbol;
         tokenMeta = c.meta;
 
+        // Quote pair must be enabled (and not creation-disabled) on the
+        // Portal before the salt-lock fee is spent. _initAuction already
+        // enforced 18 decimals for ERC20 mode.
+        (bool quoteEnabled, ) = IFlapPortal(hub_).launchQuoteConfig(
+            uint8(IFlapPortalTypes.LaunchKind.DIRECT_V2_POOL_TAX), c.quoteToken
+        );
+        if (
+            !quoteEnabled ||
+            IFlapPortal(hub_).quoteTokenCreationDisabled(c.quoteToken)
+        ) revert InvalidConfig();
+
         uint256 fee = IFlapPortal(hub_).SALT_LOCK_FEE();
         if (msg.value != fee) revert InvalidConfig();
         IFlapPortal(hub_).lockSalt{value: fee}(
@@ -183,10 +228,13 @@ contract SealedLaunchFlap is
             _escapeJson(tokenName),
             '","symbol":"',
             _escapeJson(tokenSymbol),
-            '","quoteToken":"0x0000000000000000000000000000000000000000",'
-            '"targetRaise":"',
+            '","quoteToken":"',
+            _addressHex(quoteToken),
+            '","targetRaise":"',
             _toString(minimumRaise),
-            '","poolTokenRatio":"0",'
+            '","poolTokenRatio":"',
+            _toString(_poolTokenRatio()),
+            '",'
             '"titleZh":"Sealed-bid fair launch",'
             '"titleEn":"Sealed-bid fair launch",'
             '"summaryZh":"\u5bc6\u5c01\u6295\u6807\u7edf\u4e00\u4ef7\u683c\u62cd\u5356\uff08commit-reveal\uff09\uff1a\u51fa\u4ef7\u91d1\u989d\u4e0e\u6700\u9ad8\u4ef7\u5728\u63d0\u4ea4\u9636\u6bb5\u4fdd\u5bc6\uff0c\u53c2\u4e0e\u8005\u5730\u5740\u53ef\u89c1\uff0c\u51fa\u4ef7\u5728\u63ed\u793a\u65f6\u516c\u5f00\u3002\u975e\u533f\u540d\u53c2\u4e0e\u3002",',
@@ -215,7 +263,7 @@ contract SealedLaunchFlap is
         p.meta = tokenMeta;
         p.totalSupply = totalSupply;
         p.salt = launchSalt;
-        p.quoteToken = address(0); // native BNB
+        p.quoteToken = quoteToken; // address(0) = native BNB
         p.dexId = 0;
         p.poolQuote = amount;
         p.poolToken = poolToken;
@@ -241,8 +289,31 @@ contract SealedLaunchFlap is
         IFlapPortalTypes.CreatorBuyParams memory creatorBuy;
 
         launching = true;
-        (address token_, address pool_) =
-            IFlapPortal(hub).launchTaxTokenV2{value: amount}(p, dist, creatorBuy);
+        address token_;
+        address pool_;
+        if (quoteToken == address(0)) {
+            (token_, pool_) =
+                IFlapPortal(hub).launchTaxTokenV2{value: amount}(p, dist, creatorBuy);
+        } else {
+            // ERC20 quote: approve the Portal for exactly the proceeds
+            // and send no native value. Any pre-existing allowance is
+            // reset first (some tokens reject non-zero -> non-zero
+            // approve), and the allowance must be back to zero after
+            // the launch so the Portal can never pull refund funds.
+            IERC20Minimal quote = IERC20Minimal(quoteToken);
+            if (quote.allowance(address(this), hub) != 0) {
+                if (!quote.approve(hub, 0)) revert TransferFailed();
+            }
+            if (!quote.approve(hub, amount)) revert TransferFailed();
+            (token_, pool_) =
+                IFlapPortal(hub).launchTaxTokenV2{value: 0}(p, dist, creatorBuy);
+            if (quote.allowance(address(this), hub) != 0) {
+                if (!quote.approve(hub, 0)) revert TransferFailed();
+                if (quote.allowance(address(this), hub) != 0) {
+                    revert TransferFailed();
+                }
+            }
+        }
         launching = false;
 
         token = token_;
@@ -299,6 +370,41 @@ contract SealedLaunchFlap is
             revert TransferFailed();
         }
         emit LeftoverClaimed(msg.sender, amount);
+    }
+
+    /// @dev Share of total supply that goes into the pool, 1e18 fixed
+    ///      point, for the description JSON. After launch this is exact
+    ///      (poolToken / totalSupply). Before launch poolToken is
+    ///      derived from the actual clearing price, so the description
+    ///      reports the planned share at the target raise clearing at
+    ///      the reserve price: pool = minimumRaise / reservePrice.
+    function _poolTokenRatio() internal view returns (uint256) {
+        if (totalSupply > 0) return _ratio(poolToken, totalSupply);
+        uint256 plannedPool = (minimumRaise / reservePrice) * SCALE +
+            ((minimumRaise % reservePrice) * SCALE) / reservePrice;
+        return _ratio(plannedPool, tokenSupply + plannedPool);
+    }
+
+    /// @dev part / whole in 1e18 fixed point without overflow for the
+    ///      reachable magnitudes (display precision is enough here).
+    function _ratio(uint256 part, uint256 whole) internal pure returns (uint256) {
+        uint256 scaledWhole = whole / SCALE;
+        if (scaledWhole == 0) return (part * SCALE) / whole;
+        return part / scaledWhole;
+    }
+
+    /// @dev Lowercase hex address with prefix, per description JSON spec.
+    function _addressHex(address a) internal pure returns (string memory) {
+        bytes memory hexChars = "0123456789abcdef";
+        bytes memory out = new bytes(42);
+        out[0] = "0";
+        out[1] = "x";
+        uint256 v = uint256(uint160(a));
+        for (uint256 i = 0; i < 40; i++) {
+            out[41 - i] = hexChars[v & 0xf];
+            v >>= 4;
+        }
+        return string(out);
     }
 
     /// @dev Non-empty (meta may be empty), length-bounded, and free of

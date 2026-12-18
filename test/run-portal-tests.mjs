@@ -26,6 +26,7 @@ const solc = process.env.SOLC
 execFileSync(solc, ['--bin', '--abi', '--optimize', '--optimize-runs', '200',
   join(root, 'contracts', 'SealedLaunchFactory.sol'),
   join(root, 'test', 'MockFlapPortal.sol'),
+  join(root, 'test', 'SealedLaunchMock.sol'),
   '-o', join(root, 'test', 'out'), '--overwrite'], { stdio: 'inherit' });
 const bin = (n) => readFileSync(join(root, 'test', 'out', n + '.bin'), 'utf8').trim();
 
@@ -81,15 +82,16 @@ async function test(name, fn) {
 const assert = (c, m) => { if (!c) throw new Error(m); };
 const assertEq = (a, b, m) => { if (a !== b) throw new Error(`${m}: ${a} != ${b}`); };
 
-// SealedLaunchConfig tuple: 3 strings (dynamic) + 12 static words
+// SealedLaunchConfig tuple: 3 strings (dynamic) + 13 static words
 function encodeConfig(c) {
   const heads = [], tails = [];
-  let offset = 15 * 32;
+  let offset = 16 * 32;
   for (const s of [c.name, c.symbol, c.meta]) {
     const t = stringTail(s);
     heads.push(word(offset)); tails.push(t); offset += t.length;
   }
-  heads.push(bytes32(c.salt), word(c.auctionSupply), word(c.minimumRaise),
+  heads.push(addrWord(c.quoteToken), bytes32(c.salt),
+    word(c.auctionSupply), word(c.minimumRaise),
     word(c.ticket), word(c.reserve), word(c.cap), word(c.commitDur),
     word(c.revealDur), word(c.buyTax), word(c.sellTax),
     word(c.antiFarmerDuration), word(c.taxDuration));
@@ -99,11 +101,15 @@ function encodeConfig(c) {
 const TICKET = ETH / 50n, FEE = ETH / 1000n; // ticket 0.02, max bid 2
 async function setup(overrides = {}) {
   const portal = (await call(CREATOR, null, Buffer.from(bin('MockFlapPortal'), 'hex'))).created;
+  const implRes = await call(CREATOR, null, Buffer.from(bin('SealedLaunchFlap'), 'hex'));
+  assert(implRes.ok, 'implementation deploy');
   const factoryRes = await call(CREATOR, null, Buffer.concat([
-    Buffer.from(bin('SealedLaunchFactory'), 'hex'), addrWord(portal), addrWord(GUARDIAN)]));
+    Buffer.from(bin('SealedLaunchFactory'), 'hex'), addrWord(portal),
+    addrWord(GUARDIAN), addrWord(implRes.created)]));
   assert(factoryRes.ok, 'factory deploy');
   const config = {
     name: 'Sealed Launch', symbol: 'SEAL', meta: 'ipfs://seal',
+    quoteToken: '0x' + '0'.repeat(40),
     salt: salt(clock), auctionSupply: 1000n * ETH, minimumRaise: ETH / 10n,
     ticket: TICKET, reserve: ETH / 1000n, cap: 400n * ETH,
     commitDur: 100, revealDur: 100, buyTax: 300, sellTax: 500,
@@ -118,11 +124,11 @@ async function setup(overrides = {}) {
   const res = await call(CREATOR, portal, callData, FEE);
   if (overrides.expectFail) {
     assert(!res.ok, 'Portal.newLauncher must revert for out-of-bound config');
-    return { portal, factory: factoryRes.created, launcher: null, config,
+    return { portal, factory: factoryRes.created, implementation: implRes.created, launcher: null, config,
       commitEnd: clock + 100n, revealEnd: clock + 200n };
   }
   assert(res.ok, 'Portal.newLauncher: ' + res.error);
-  return { portal, factory: factoryRes.created, launcher: decodeAddr(res.returnValue),
+  return { portal, factory: factoryRes.created, implementation: implRes.created, launcher: decodeAddr(res.returnValue),
     config, commitEnd: clock + 100n, revealEnd: clock + 200n };
 }
 const view = async (from, to, sig, args = []) => {
@@ -140,7 +146,7 @@ async function finalizeAll(launcher) {
 }
 
 await test('factory via Portal: launcher created, salt locked by launcher, description valid', async () => {
-  const { portal, factory, launcher, config } = await setup();
+  const { portal, factory, implementation, launcher, config } = await setup();
   const locker = decodeAddr(await view(CREATOR, portal, 'saltLocker(bytes32)', [bytes32(config.salt)]));
   assertEq(locker, launcher, 'salt locker == launcher');
   const record = decodeAddr(await view(CREATOR, portal, 'getLauncher(address)', [addrWord(launcher)]));
@@ -149,7 +155,16 @@ await test('factory via Portal: launcher created, salt locked by launcher, descr
   const len = Number(decodeUint(desc, 1));
   const json = JSON.parse(Buffer.from(desc.subarray(64, 64 + len)).toString());
   assertEq(json.name, 'Sealed Launch', 'description name');
+  assertEq(json.quoteToken, '0x' + '0'.repeat(40), 'description quoteToken native');
+  // Planned pool share at targetRaise/reserve: pool = 0.1/0.001 = 100
+  // tokens vs 1000 auction supply => 100/1100 of total.
+  assertEq(json.poolTokenRatio, ((100n * ETH) / 1100n).toString(),
+    'description poolTokenRatio planned share');
   assert(json.summaryEn.includes('Not anonymous'), 'privacy claim exact in description');
+  // Implementation itself is locked against initialization.
+  const implInit = await call(CREATOR, implementation,
+    Buffer.concat([selector('initialize(address,address,(string,string,string,address,bytes32,uint256,uint256,uint256,uint256,uint256,uint64,uint64,uint16,uint16,uint32,uint32))'), word(0)]));
+  assert(!implInit.ok, 'direct initialize on launcher/implementation reverts');
   // direct factory call (not via Portal) must revert
   const direct = await call(CREATOR, factory, Buffer.concat([
     selector('newLauncher(address,bytes)'), addrWord(CREATOR), word(64),
@@ -287,6 +302,135 @@ await test('Medium 6: tax/duration config bounds enforced at creation', async ()
     'buy tax at bound stored');
   assertEq(decodeUint(await view(CREATOR, okSetup.launcher, 'taxDuration()')),
     BigInt(90 * 86400), 'tax duration at bound stored');
+});
+
+await test('ERC20 quote via Portal: full flow, allowance zero, description quote', async () => {
+  // Deploy a plain 18-decimal quote token (MockToken) and enable it.
+  const quoteRes = await call(CREATOR, null, Buffer.concat([
+    Buffer.from(bin('MockToken'), 'hex'), word(1_000_000n * ETH)]));
+  assert(quoteRes.ok, 'quote token deploy');
+  const quote = quoteRes.created;
+  // First setup with the quote NOT enabled must revert at creation.
+  const { portal, factory, launcher, commitEnd, revealEnd } = await setup({
+    quoteToken: quote, expectFail: true,
+  });
+  assertEq(launcher, null, 'disabled quote pair rejected at creation');
+  // Enable on the same mock Portal/factory, then newLauncher.
+  assert((await call(CREATOR, portal,
+    encode('setQuoteEnabled(address,bool)', [addrWord(quote), word(1)]))).ok, 'enable quote');
+  const config = {
+    name: 'Sealed Launch', symbol: 'SEAL', meta: 'ipfs://seal',
+    quoteToken: quote, salt: salt(clock + 7n),
+    auctionSupply: 1000n * ETH, minimumRaise: ETH / 10n,
+    ticket: TICKET, reserve: ETH / 1000n, cap: 400n * ETH,
+    commitDur: 100, revealDur: 100, buyTax: 300, sellTax: 500,
+    antiFarmerDuration: 86400, taxDuration: 2592000,
+  };
+  const data = Buffer.concat([word(32), encodeConfig(config)]);
+  const nl = await call(CREATOR, portal, Buffer.concat([
+    selector('newLauncher(address,bytes)'), addrWord(factory),
+    word(64), bytesTail(data)]), FEE);
+  assert(nl.ok, 'ERC20 newLauncher: ' + nl.error);
+  const ercLauncher = decodeAddr(nl.returnValue);
+  const desc = await view(CREATOR, ercLauncher, 'description()');
+  const dlen = Number(decodeUint(desc, 1));
+  const json = JSON.parse(Buffer.from(desc.subarray(64, 64 + dlen)).toString());
+  assertEq(json.quoteToken, quote.toLowerCase(), 'description quoteToken actual');
+  const cEnd = clock + 100n, rEnd = clock + 200n;
+  void commitEnd; void revealEnd;
+  const bids = [
+    { who: acct(31), bid: 2n * ETH, maxPrice: 4n * ETH / 1000n },
+    { who: acct(32), bid: 1n * ETH, maxPrice: 2n * ETH / 1000n },
+    { who: acct(33), bid: 1n * ETH, maxPrice: 1n * ETH / 1000n },
+  ];
+  for (const [i, b] of bids.entries()) {
+    assert((await call(CREATOR, quote,
+      encode('transfer(address,uint256)', [addrWord(b.who), word(b.bid + TICKET)]))).ok, 'fund bidder');
+    assert((await call(b.who, quote,
+      encode('approve(address,uint256)', [addrWord(ercLauncher), word(TICKET)]))).ok, 'approve ticket');
+    assert((await call(b.who, ercLauncher,
+      encode('commit(bytes32)', [commitment(ercLauncher, b.bid, b.maxPrice, salt(i), b.who)]), 0n)).ok,
+      'erc20 commit');
+  }
+  clock = cEnd;
+  for (const [i, b] of bids.entries()) {
+    assert((await call(b.who, quote,
+      encode('approve(address,uint256)', [addrWord(ercLauncher), word(b.bid)]))).ok, 'approve bid');
+    assert((await call(b.who, ercLauncher,
+      encode('reveal(uint256,uint256,bytes32)', [word(b.bid), word(b.maxPrice), bytes32(salt(i))]), 0n)).ok,
+      'erc20 reveal');
+  }
+  clock = rEnd;
+  await finalizeAll(ercLauncher);
+  const proceeds = decodeUint(await view(CREATOR, ercLauncher, 'proceeds()'));
+  assert(proceeds > 0n, 'erc20 proceeds > 0');
+  const launch = await call(CREATOR, factory,
+    encode('launchAuction(address)', [addrWord(ercLauncher)]));
+  assert(launch.ok, 'erc20 launchAuction: ' + launch.error);
+  assertEq(decodeAddr(await view(CREATOR, portal, 'lastQuoteToken()')), quote,
+    'Portal received ERC20 quoteToken');
+  assertEq(decodeUint(await view(CREATOR, portal, 'lastPoolQuote()')), proceeds,
+    'poolQuote == proceeds (ERC20)');
+  assertEq(decodeUint(await view(CREATOR, portal, 'lastCreatorBuyQuote()')), 0n,
+    'creatorBuyQuote == 0 (ERC20)');
+  assertEq(decodeUint(await view(CREATOR, quote, 'balanceOf(address)', [addrWord(portal)])),
+    proceeds, 'Portal pulled exactly proceeds');
+  assertEq(decodeUint(await view(CREATOR, quote, 'allowance(address,address)',
+    [addrWord(ercLauncher), addrWord(portal)])), 0n,
+    'launcher->Portal allowance back to zero after launch');
+  const clearing = decodeUint(await view(CREATOR, ercLauncher, 'clearingPrice()'));
+  const poolToken = decodeUint(await view(CREATOR, ercLauncher, 'poolToken()'));
+  assertEq(poolToken, (proceeds * ETH) / clearing, 'poolToken derived (ERC20)');
+  const token = decodeAddr(await view(CREATOR, ercLauncher, 'token()'));
+  assertEq(decodeUint(await view(CREATOR, token, 'balanceOf(address)', [addrWord(ercLauncher)])),
+    1000n * ETH, 'distribution pulled in full (ERC20)');
+  for (const b of bids) {
+    const p = await view(CREATOR, ercLauncher, 'participantOf(address)', [addrWord(b.who)]);
+    const alloc = decodeUint(p, 3);
+    assert((await call(b.who, ercLauncher, encode('claimTokens()', []))).ok, 'claimTokens');
+    assertEq(decodeUint(await view(CREATOR, token, 'balanceOf(address)', [addrWord(b.who)])),
+      alloc, 'claimed == allocation (ERC20)');
+    assert((await call(b.who, ercLauncher, encode('claimRefund()', []))).ok, 'erc20 claimRefund');
+  }
+  // Quote balance left in launcher: only unclaimed refunds are gone;
+  // proceeds went to Portal, refunds to bidders.
+  assertEq(decodeUint(await view(CREATOR, quote, 'balanceOf(address)', [addrWord(ercLauncher)])),
+    0n, 'launcher quote drained after refunds + launch');
+});
+
+await test('ERC20 quote via Portal: creation-disabled and wrong decimals rejected', async () => {
+  const quoteRes = await call(CREATOR, null, Buffer.concat([
+    Buffer.from(bin('MockToken'), 'hex'), word(1_000_000n * ETH)]));
+  const quote = quoteRes.created;
+  const { portal, factory } = await setup({ quoteToken: quote, expectFail: true });
+  assert((await call(CREATOR, portal,
+    encode('setQuoteEnabled(address,bool)', [addrWord(quote), word(1)]))).ok, 'enable');
+  assert((await call(CREATOR, portal,
+    encode('setQuoteDisabled(address,bool)', [addrWord(quote), word(1)]))).ok, 'disable creation');
+  const mkData = (quoteToken) => Buffer.concat([word(32), encodeConfig({
+    name: 'Sealed Launch', symbol: 'SEAL', meta: 'ipfs://seal',
+    quoteToken, salt: salt(clock + 11n),
+    auctionSupply: 1000n * ETH, minimumRaise: ETH / 10n,
+    ticket: TICKET, reserve: ETH / 1000n, cap: 400n * ETH,
+    commitDur: 100, revealDur: 100, buyTax: 300, sellTax: 500,
+    antiFarmerDuration: 86400, taxDuration: 2592000,
+  })]);
+  const disabledTry = await call(CREATOR, portal, Buffer.concat([
+    selector('newLauncher(address,bytes)'), addrWord(factory),
+    word(64), bytesTail(mkData(quote))]), FEE);
+  assert(!disabledTry.ok, 'creation-disabled quote rejected even when pair enabled');
+  // 6-decimal quote: enabled on Portal but rejected by the Launcher.
+  const badRes = await call(CREATOR, null, Buffer.concat([
+    Buffer.from(bin('MockQuoteToken'), 'hex'), word(6), word(0)]));
+  assert(badRes.ok, 'bad-decimals token deploy');
+  const badQuote = badRes.created;
+  assert((await call(CREATOR, portal,
+    encode('setQuoteEnabled(address,bool)', [addrWord(badQuote), word(1)]))).ok, 'enable bad');
+  const badTry = await call(CREATOR, portal, Buffer.concat([
+    selector('newLauncher(address,bytes)'), addrWord(factory),
+    word(64), bytesTail(mkData(badQuote))]), FEE);
+  assert(!badTry.ok, '6-decimal quote rejected at creation');
+  console.log('  rejected: creation-disabled quote; 6-decimal quote');
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

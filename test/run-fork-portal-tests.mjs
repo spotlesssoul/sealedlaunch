@@ -55,6 +55,7 @@ const TOKEN_IMPL = '0x7777c57ff7dc441c1715b2e36fa581c48b782222';
 // not lock it onchain.
 const SALT = '0xfab3e94ad57370fb83b03425758517fd61457ab21cc2ea61abdc1f6b74bbb5e4';
 const PREDICTED = '0xb50124b87c5c8b5475f22895670e8bee962f7777';
+const TEST_USD = '0x190c989d5665a0e404b444b53cae9abcfb600157';
 const ETH = 10n ** 18n;
 
 let rpcId = 1;
@@ -254,12 +255,13 @@ const bidderSalt = (i) => keccak(Buffer.from('fork-bidder-salt-' + i));
 
 function encodeConfig(c) {
   const heads = [], tails = [];
-  let off = 15 * 32;
+  let off = 16 * 32;
   for (const s of [c.name, c.symbol, c.meta]) {
     const t = stringTail(s);
     heads.push(word(off)); tails.push(t); off += t.length;
   }
-  heads.push(bytes32(c.salt), word(c.auctionSupply), word(c.minimumRaise),
+  heads.push(addrWord(c.quoteToken || '0x' + '0'.repeat(40)),
+    bytes32(c.salt), word(c.auctionSupply), word(c.minimumRaise),
     word(c.ticket), word(c.reserve), word(c.cap), word(c.commitDur),
     word(c.revealDur), word(c.buyTax), word(c.sellTax),
     word(c.antiFarmerDuration), word(c.taxDuration));
@@ -354,11 +356,15 @@ async function scenario(name, fn) {
   }
 }
 
+const implBin = readFileSync(join(root, 'test', 'out', 'SealedLaunchFlap.bin'), 'utf8').trim();
 async function deployFactory(env) {
+  const impl = await env.call(CREATOR, null, Buffer.from(implBin, 'hex'));
+  if (!impl.ok) throw new Error('implementation deploy failed: ' + revertInfo(impl.returnValue));
   const r = await env.call(CREATOR, null, Buffer.concat([
-    Buffer.from(factoryBin, 'hex'), addrWord(PORTAL), addrWord(GUARDIAN)]));
+    Buffer.from(factoryBin, 'hex'), addrWord(PORTAL), addrWord(GUARDIAN),
+    addrWord(impl.created)]));
   if (!r.ok) throw new Error('factory deploy failed: ' + revertInfo(r.returnValue));
-  return { factory: r.created, gas: r.gas };
+  return { factory: r.created, implementation: impl.created, gas: r.gas, implGas: impl.gas };
 }
 async function newLauncher(env, factory, config, fee = 5n * ETH / 1000n) {
   const data = Buffer.concat([word(32), encodeConfig(config)]);
@@ -366,19 +372,39 @@ async function newLauncher(env, factory, config, fee = 5n * ETH / 1000n) {
     selector('newLauncher(address,bytes)'), addrWord(factory),
     word(64), bytesTail(data)]), fee, baseTs + 1n);
 }
-async function runAuction(env, launcher, bids) {
+async function runAuction(env, launcher, bids, opts = {}) {
+  const ticket = opts.ticket ?? (ETH / 50n);
+  const quote = opts.quoteToken || null;
   const commitEnd = du(await env.view(launcher, 'commitEnd()'));
   const revealEnd = du(await env.view(launcher, 'revealEnd()'));
   for (const [i, b] of bids.entries()) {
+    if (quote) {
+      // Local fork only: mint test USD to the synthetic bidder and
+      // approve the fixed ticket. No live mint/transaction.
+      let r = await env.call(b.who, quote,
+        encode('mint(address,uint256)', [addrWord(b.who), word(b.bid + ticket)]),
+        0n, baseTs + 2n);
+      if (!r.ok) throw new Error('fork mint failed: ' + revertInfo(r.returnValue));
+      r = await env.call(b.who, quote,
+        encode('approve(address,uint256)', [addrWord(launcher), word(ticket)]),
+        0n, baseTs + 2n);
+      if (!r.ok) throw new Error('approve ticket failed: ' + revertInfo(r.returnValue));
+    }
     const r = await env.call(b.who, launcher,
       encode('commit(bytes32)', [commitment(launcher, b.bid, b.maxPrice, bidderSalt(i), b.who)]),
-      ETH / 50n, baseTs + 2n);
+      quote ? 0n : ticket, baseTs + 2n);
     if (!r.ok) throw new Error('commit failed: ' + revertInfo(r.returnValue));
   }
   for (const [i, b] of bids.entries()) {
+    if (quote) {
+      const r = await env.call(b.who, quote,
+        encode('approve(address,uint256)', [addrWord(launcher), word(b.bid)]),
+        0n, commitEnd);
+      if (!r.ok) throw new Error('approve bid failed: ' + revertInfo(r.returnValue));
+    }
     const r = await env.call(b.who, launcher,
       encode('reveal(uint256,uint256,bytes32)', [word(b.bid), word(b.maxPrice), bidderSalt(i)]),
-      b.bid, commitEnd);
+      quote ? 0n : b.bid, commitEnd);
     if (!r.ok) throw new Error('reveal failed: ' + revertInfo(r.returnValue));
   }
   for (let i = 0; i < 5; i++) {
@@ -658,6 +684,208 @@ await scenario('creation failures: wrong fee, out-of-bound config, direct factor
     rec.measured.upgradeGuardianRevert = revertInfo(r.returnValue);
     rec.rpcReads = env.sm.rpcReads;
   });
+
+// --- Dual-quote ERC20 scenarios: real SealedLaunch contract, real Portal
+// bytecode/state, Flap test USD quote. Local fork only. ---
+function erc20Config(over = {}) {
+  return baseConfig({
+    quoteToken: TEST_USD,
+    auctionSupply: 240000n * ETH, minimumRaise: 3000n * ETH,
+    ticket: 20n * ETH, reserve: 12500000000000000n, // 0.0125 test USD
+    cap: 80000n * ETH, ...over,
+  });
+}
+const erc20Bids = [
+  { who: acct(11), bid: 1470n * ETH, maxPrice: 20000000000000000n },
+  { who: acct(12), bid: 1200n * ETH, maxPrice: 18000000000000000n },
+  { who: acct(13), bid: 1000n * ETH, maxPrice: 15000000000000000n },
+];
+async function erc20Launch(rec, assert, assertEq, config, bids, expect) {
+  const env = await freshVM();
+  const fee = du(await env.view(PORTAL, 'SALT_LOCK_FEE()'));
+  assertEq(fee, 5n * ETH / 1000n, 'SALT_LOCK_FEE == 0.005 tBNB (native, ERC20 mode)');
+  const lq = await env.view(PORTAL, 'launchQuoteConfig(uint8,address)',
+    [word(0), addrWord(TEST_USD)]);
+  assertEq(du(lq, 0), 1n, 'test USD quote pair enabled on Portal');
+  rec.measured.quotePriceUsd = (du(lq, 1) / ETH).toString();
+  assertEq(du(await env.view(PORTAL, 'quoteTokenCreationDisabled(address)',
+    [addrWord(TEST_USD)])), 0n, 'test USD creation not disabled');
+  assertEq(du(await env.view(TEST_USD, 'decimals()')), 18n, 'test USD decimals == 18');
+  const { factory, implementation, gas, implGas } = await deployFactory(env);
+  rec.measured.factory = factory;
+  rec.measured.implementation = implementation;
+  rec.measured.factoryDeployGas = gas.toString();
+  rec.measured.implementationDeployGas = implGas.toString();
+  const nl = await newLauncher(env, factory, config, fee);
+  assert(nl.ok, 'Portal.newLauncher ERC20: ' + revertInfo(nl.returnValue));
+  const launcher = da(nl.returnValue);
+  rec.measured.launcher = launcher;
+  rec.measured.newLauncherGas = nl.gas.toString();
+  assertEq(da(await env.view(launcher, 'quoteToken()')), TEST_USD,
+    'launcher quoteToken == test USD');
+  const desc = JSON.parse(dstr(await env.view(launcher, 'description()')));
+  assertEq(desc.quoteToken, TEST_USD, 'description quoteToken == test USD');
+  rec.measured.descriptionPoolTokenRatio = desc.poolTokenRatio;
+  const vals = await runAuction(env, launcher, bids,
+    { quoteToken: TEST_USD, ticket: config.ticket });
+  rec.measured.clearingPrice = vals.clearingPrice.toString();
+  rec.measured.proceeds = vals.proceeds.toString();
+  rec.measured.totalAllocated = vals.totalAllocated.toString();
+  assertEq(vals.cancelled, 0n, 'ERC20 auction not cancelled');
+  if (expect.proceedsExact === false) {
+    assert(vals.proceeds < expect.proceeds &&
+      vals.proceeds > expect.proceeds - 2n * ETH,
+      'ERC20 proceeds just below floor (rounding dust only)');
+  } else {
+    assertEq(vals.proceeds, expect.proceeds, 'ERC20 proceeds exact');
+  }
+  assertEq(vals.clearingPrice, expect.clearing, 'ERC20 clearing exact');
+  const launch = await env.call(CREATOR, factory,
+    encode('launchAuction(address)', [addrWord(launcher)]), 0n, baseTs + 400n);
+  rec.measured.launchGas = launch.gas.toString();
+  if (!expect.launchOk) {
+    assert(!launch.ok, 'launch below creation floor reverts (ERC20)');
+    rec.measured.launchRevert = revertInfo(launch.returnValue);
+    rec.measured.launchRevertSelector = revertSelector(launch.returnValue);
+    if (launch.returnValue.length >= 68) {
+      rec.measured.floorArgPoolValueUsd =
+        (du(launch.returnValue.subarray(4), 0) / ETH).toString();
+      rec.measured.floorArgRequiredUsd =
+        (du(launch.returnValue.subarray(4), 1) / ETH).toString();
+    }
+    const deadline = du(await env.view(launcher, 'launchDeadline()'));
+    const cancel = await env.call(acct(99), launcher,
+      encode('cancelExpiredLaunch()'), 0n, deadline + 1n);
+    assert(cancel.ok, 'third-party cancel after floor rejection (ERC20)');
+    for (const [i, b] of bids.entries()) {
+      const before = await balanceOf(env, TEST_USD, b.who);
+      const r = await env.call(b.who, launcher, encode('claimRefund()'),
+        0n, deadline + 2n);
+      assert(r.ok, 'full ERC20 refund bidder ' + i);
+      assertEq((await balanceOf(env, TEST_USD, b.who)) - before,
+        b.bid + config.ticket, 'refund == bid + ticket bidder ' + i);
+    }
+    assertEq(await balanceOf(env, TEST_USD, launcher), 0n,
+      'launcher quote drained after cancel refunds');
+    rec.rpcReads = env.sm.rpcReads;
+    return env;
+  }
+  assert(launch.ok, 'ERC20 launchTaxTokenV2: ' + revertInfo(launch.returnValue));
+  rec.measured.launchLogs = launch.logs.length;
+  const gradTopic = '0x' + hex(keccak(Buffer.from(
+    'FlapTokenGraduated(address)')));
+  const gradTopicAlt = '0x' + hex(keccak(Buffer.from(
+    'FlapTokenGraduated(address,address)')));
+  const logTopic0 = (l) => {
+    const topics = Array.isArray(l) ? l[1] : l.topics;
+    return topics && topics[0] ? '0x' + hex(topics[0]) : '';
+  };
+  const graduated = launch.logs.some((l) => {
+    const t = logTopic0(l);
+    return t === gradTopic || t === gradTopicAlt;
+  });
+  rec.measured.graduatedEventSeen = graduated;
+  rec.measured.launchLogTopics = launch.logs.map(logTopic0);
+  if (expect.graduated) assert(graduated, 'FlapTokenGraduated event emitted');
+  const token = da(await env.view(launcher, 'token()'));
+  const pool = da(await env.view(launcher, 'pool()'));
+  const poolToken = du(await env.view(launcher, 'poolToken()'));
+  const totalSupply = du(await env.view(launcher, 'totalSupply()'));
+  rec.measured.token = token;
+  rec.measured.pool = pool;
+  rec.measured.poolToken = poolToken.toString();
+  rec.measured.totalSupply = totalSupply.toString();
+  assertEq(token, PREDICTED, 'token == CREATE2 prediction (ERC20)');
+  assertEq(da(await env.view(token, 'quoteToken()')), TEST_USD,
+    'token quoteToken == test USD');
+  assertEq(poolToken, vals.proceeds * ETH / vals.clearingPrice,
+    'poolToken == proceeds*1e18/clearing (ERC20)');
+  assertEq(totalSupply, config.auctionSupply + poolToken,
+    'totalSupply == auctionSupply + poolToken (ERC20)');
+  const opening = vals.proceeds * ETH / poolToken;
+  rec.measured.openingPrice = opening.toString();
+  assertEq(opening, vals.clearingPrice, 'pool opening == clearing exactly (ERC20)');
+  assertEq(await balanceOf(env, token, launcher), config.auctionSupply,
+    'distribution pulled in full (ERC20)');
+  assertEq(du(await env.view(TEST_USD, 'allowance(address,address)',
+    [addrWord(launcher), addrWord(PORTAL)])), 0n,
+    'launcher->Portal quote allowance zero after launch');
+  const t0 = da(await env.view(pool, 'token0()'));
+  const res = await env.view(pool, 'getReserves()');
+  const quoteReserve = t0 === TEST_USD ? du(res, 0) : du(res, 1);
+  const tokenReserve = t0 === TEST_USD ? du(res, 1) : du(res, 0);
+  assertEq(quoteReserve, vals.proceeds, 'pair quote reserve == proceeds (ERC20)');
+  assertEq(tokenReserve, poolToken, 'pair token reserve == poolToken (ERC20)');
+  const lpTotal = du(await env.view(pool, 'totalSupply()'));
+  const lpDead = await balanceOf(env, pool, '0x000000000000000000000000000000000000dEaD');
+  const lpZero = await balanceOf(env, pool, '0x0000000000000000000000000000000000000000');
+  rec.measured.lpTotalSupply = lpTotal.toString();
+  assertEq(lpDead + lpZero, lpTotal, 'all LP burned (ERC20)');
+  for (const [i, b] of bids.entries()) {
+    const p = await env.view(launcher, 'participantOf(address)', [addrWord(b.who)]);
+    const alloc = du(p, 3);
+    const ct = await env.call(b.who, launcher, encode('claimTokens()'), 0n, baseTs + 401n);
+    assert(ct.ok, 'claimTokens bidder ' + i + ' (ERC20)');
+    assertEq(await balanceOf(env, token, b.who), alloc,
+      'claimed == allocation bidder ' + i + ' (ERC20)');
+    const before = await balanceOf(env, TEST_USD, b.who);
+    const cr = await env.call(b.who, launcher, encode('claimRefund()'), 0n, baseTs + 402n);
+    assert(cr.ok, 'claimRefund bidder ' + i + ' (ERC20)');
+    assertEq((await balanceOf(env, TEST_USD, b.who)) - before,
+      b.bid - du(p, 4) + config.ticket, 'refund exact bidder ' + i + ' (ERC20)');
+  }
+  assertEq(await balanceOf(env, TEST_USD, launcher), 0n,
+    'launcher quote drained after launch + refunds');
+  const again = await env.call(CREATOR, factory,
+    encode('launchAuction(address)', [addrWord(launcher)]), 0n, baseTs + 404n);
+  assert(!again.ok, 'second launch reverts (ERC20)');
+  rec.rpcReads = env.sm.rpcReads;
+  rec.fetchedContracts = [...env.sm.fetched.entries()]
+    .filter(([, v]) => v.codeBytes > 0)
+    .map(([address, v]) => ({ address, ...v }))
+    .sort((a, b) => a.address.localeCompare(b.address));
+  return env;
+}
+
+await scenario('ERC20 demo: 3000 test USD proceeds vs real Portal (graduation floor)',
+  async (rec, assert, assertEq) => {
+    await erc20Launch(rec, assert, assertEq, erc20Config(), erc20Bids,
+      { proceeds: 3000n * ETH, clearing: 12500000000000000n,
+        launchOk: true, graduated: true });
+  });
+
+await scenario('ERC20 boundary: exactly 1500 test USD creation floor vs real Portal',
+  async (rec, assert, assertEq) => {
+    const config = erc20Config({
+      auctionSupply: 120000n * ETH, minimumRaise: 1500n * ETH,
+      cap: 40000n * ETH,
+    });
+    const bids = [
+      { who: acct(11), bid: 735n * ETH, maxPrice: 20000000000000000n },
+      { who: acct(12), bid: 600n * ETH, maxPrice: 18000000000000000n },
+      { who: acct(13), bid: 500n * ETH, maxPrice: 15000000000000000n },
+    ];
+    await erc20Launch(rec, assert, assertEq, config, bids,
+      { proceeds: 1500n * ETH, clearing: 12500000000000000n,
+        launchOk: true, graduated: false });
+  });
+
+await scenario('ERC20 below floor: 1499 test USD launch reverts, cancel refunds in full',
+  async (rec, assert, assertEq) => {
+    const config = erc20Config({
+      auctionSupply: 119920n * ETH, minimumRaise: 1498n * ETH,
+      cap: 119920n * ETH / 3n,
+    });
+    const bids = [
+      { who: acct(11), bid: 73451n * ETH / 100n, maxPrice: 20000000000000000n },
+      { who: acct(12), bid: 5996n * ETH / 10n, maxPrice: 18000000000000000n },
+      { who: acct(13), bid: 500n * ETH, maxPrice: 15000000000000000n },
+    ];
+    await erc20Launch(rec, assert, assertEq, config, bids,
+      { proceeds: 1500n * ETH, proceedsExact: false,
+        clearing: 12500000000000000n, launchOk: false, graduated: false });
+  });
+
 
 evidence.passed = passed;
 evidence.failed = failed;
