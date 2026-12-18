@@ -18,7 +18,7 @@ then only gas + the 0.005 salt-lock fee (est. ~0.0065 tBNB at 0.1 gwei;
 0.02 safe reserve; deployer holds 0.1 tBNB, so gas is sufficient). Demo
 bids are mintable test tokens, not capital at risk — the demo proves
 mechanism + Portal integration, not demand. Deployed live on BSC
-testnet; not submitted.
+testnet; submitted.
 
 This document is the explicit mechanism definition the code implements.
 Where prose and code disagree, that is a bug in one of them — the fuzz
@@ -191,7 +191,7 @@ proceeds. That cost/UX note is part of the design, stated honestly.
 
 ## Known limitations (not claimed otherwise)
 
-- Deployed live on BSC testnet, not submitted. Implementation
+- Deployed live on BSC testnet, submitted to the BNB Privacy Hackathon Flap track. Implementation
   `0xa6b5b7fb39fb0b8193fce460091eab4cca1a247b`, factory `0x34e2e9be4abfdc8eb10507f79bfb454f544938f1`, launcher
   `0xFF9EB3280590c9EA5e90405838Aa7F2c82769176`, SEAL `0xb50124B87c5C8B5475F22895670E8bEE962F7777`, pool
   `0x2f89AE665509D3773fce614345501e3a83F1E942`; launch tx `0x25bb77124791256cb0a7bdb89bc7b2aa17a61319dcfac8dcbd8034d8d350acaf`.
@@ -215,4 +215,4 @@ proceeds. That cost/UX note is part of the design, stated honestly.
   quote is mintable testnet token with no value.
 - Live testnet demo completed in test USD (former ~3.75 tBNB native-only
   funding requirement removed by the dual-quote pivot) — see
-  `deployments/FUNDING-OPTIONS.md`. Deployed live, not submitted.
+  `deployments/FUNDING-OPTIONS.md`. Deployed live, submitted.

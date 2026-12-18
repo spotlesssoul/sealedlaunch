@@ -339,7 +339,7 @@ if (typeof document !== 'undefined') {
   let phase = 'setup'; // setup -> committed -> revealed -> cleared
   let participants = [];
   const COMMIT_INPUT_IDS = [
-    'in-bid', 'in-maxprice', 'in-address', 'in-salt', 'btn-salt',
+    'in-bid', 'in-maxprice', 'in-maxprice-slider', 'in-address', 'in-salt', 'btn-salt',
     'in-include-d',
   ];
 
@@ -352,8 +352,42 @@ if (typeof document !== 'undefined') {
   }
   function setBidInputsLocked(locked) {
     COMMIT_INPUT_IDS.forEach((id) => { $(id).disabled = locked; });
+    document.querySelectorAll('[data-bid-chip]').forEach((el) => { el.disabled = locked; });
     $('bid-form').classList.toggle('inputs-locked', locked);
     $('bid-lock-note').hidden = !locked;
+  }
+
+  function updateSummary(result = null) {
+    try {
+      let res = result;
+      if (!res) {
+        const you = readYourBid();
+        const includeD = $('in-include-d').checked;
+        const set = [{ ...you, revealed: true },
+          ...PRESETS.filter((x) => includeD || !x.neverReveals).map((x) => ({
+            name: x.name, address: x.address, bid: parseUnits(x.bid),
+            maxPrice: parseUnits(x.maxPrice), revealed: !x.neverReveals,
+          }))];
+        res = finalizeAuction(set, PARAMS);
+      }
+      const mine = res.results[0];
+      $('sum-clearing').textContent = formatUnits(res.clearingPrice, 18, 4) + ' test USD';
+      $('sum-allocation').textContent = TOK(mine.allocation);
+      $('sum-refund').textContent = QUOTE(mine.refund);
+      $('sum-proceeds').textContent = QUOTE(res.proceeds);
+      $('sum-ticket').textContent = phase === 'setup'
+        ? '20 test USD · not paid yet'
+        : phase === 'cleared' ? '20 test USD · returned in refund'
+        : '20 test USD · paid (fixed)';
+      $('sum-note').textContent = phase === 'cleared'
+        ? 'Final settled values.' : 'Live estimate from your current inputs.';
+      document.querySelectorAll('[data-bid-chip]').forEach((el) => {
+        el.classList.toggle('active', $('in-bid').value.trim() === el.dataset.bidChip);
+      });
+    } catch {
+      ['sum-clearing','sum-allocation','sum-refund','sum-proceeds'].forEach((id) => { $(id).textContent = '—'; });
+      $('sum-note').textContent = 'Fix the bid inputs to see the estimate.';
+    }
   }
 
   function updateCommitmentPreview() {
@@ -363,6 +397,7 @@ if (typeof document !== 'undefined') {
     if (phase !== 'setup' && participants.length) {
       $('preview-hash').textContent = participants[0].commitment;
       $('preview-error').textContent = '';
+      updateSummary();
       return;
     }
     try {
@@ -374,6 +409,7 @@ if (typeof document !== 'undefined') {
       $('preview-hash').textContent = '—';
       $('preview-error').textContent = e.message;
     }
+    updateSummary();
   }
 
   function setPhase(next) {
@@ -397,6 +433,7 @@ if (typeof document !== 'undefined') {
       revealed: 'Phase 3 · Reveal closed — ready to finalize',
       cleared: 'Phase 4 · Finalized — refunds & launch proceeds settled',
     }[phase];
+    if (phase !== 'cleared') updateSummary();
   }
 
   function readYourBid() {
@@ -548,6 +585,7 @@ if (typeof document !== 'undefined') {
     logLine('Everyone pays the same clearing price. Refund per revealed bidder = bid − payment + ticket (pull-based claimRefund()).');
     logLine(`launch(): proceeds ${QUOTE(result.proceeds)} become the Flap pool quote side (poolQuote = proceeds, creatorBuyQuote = 0); winners claimTokens() for exactly their allocation.`);
     setPhase('cleared');
+    updateSummary(result);
   }
 
   function doSniper() {
@@ -668,6 +706,22 @@ if (typeof document !== 'undefined') {
     // are disabled and updateCommitmentPreview pins the stored hash.
     ['in-bid', 'in-maxprice', 'in-address', 'in-salt'].forEach((id) =>
       $(id).addEventListener('input', updateCommitmentPreview));
+    $('in-maxprice').addEventListener('input', () => {
+      const v = Number($('in-maxprice').value);
+      if (Number.isFinite(v)) $('in-maxprice-slider').value = String(Math.min(12, Math.max(3, v)));
+    });
+    $('in-maxprice-slider').addEventListener('input', () => {
+      if (phase !== 'setup') return;
+      $('in-maxprice').value = $('in-maxprice-slider').value;
+      updateCommitmentPreview();
+    });
+    document.querySelectorAll('[data-bid-chip]').forEach((el) =>
+      el.addEventListener('click', () => {
+        if (phase !== 'setup') return;
+        $('in-bid').value = el.dataset.bidChip;
+        updateCommitmentPreview();
+      }));
+    $('in-include-d').addEventListener('change', updateSummary);
     updateCommitmentPreview();
     renderChainView();
     setPhase('setup');

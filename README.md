@@ -16,7 +16,7 @@ creation floor 1,500; graduation floor 3,000 at 50% pool share). tBNB covered on
 0.063860086 tBNB after the independently verified run. Demo bids were
 mintable test tokens, not capital at risk.
 
-**Live BSC-testnet demo complete (2026-12-18), project not submitted.**
+**Live BSC-testnet demo complete (2026-12-18), project submitted to the BNB Privacy Hackathon Flap track.**
 Implementation [`0xa6b5b7fb39fb0b8193fce460091eab4cca1a247b`](https://testnet.bscscan.com/address/0xa6b5b7fb39fb0b8193fce460091eab4cca1a247b),
 factory [`0x34e2e9be4abfdc8eb10507f79bfb454f544938f1`](https://testnet.bscscan.com/address/0x34e2e9be4abfdc8eb10507f79bfb454f544938f1),
 launcher [`0xFF9EB3280590c9EA5e90405838Aa7F2c82769176`](https://testnet.bscscan.com/address/0xFF9EB3280590c9EA5e90405838Aa7F2c82769176),
@@ -96,7 +96,7 @@ Accounting invariant after finalize:
 
 ## Status / honest limitations
 
-- **Dashboard published at https://sealedlaunch.vercel.app; contracts deployed live on BSC testnet; project not submitted.** The dashboard uses a BNB Chain yellow/black visual identity and is a multi-view app (Overview / Simulate / Mechanism / Privacy / Sniper Test / Flap Launch / Status & Limits) with sticky top-menu hash routing; see `dashboard/README.md`.
+- **Dashboard published at https://sealedlaunch.vercel.app; contracts deployed live on BSC testnet; project submitted to the BNB Privacy Hackathon Flap track.** The dashboard uses a BNB Chain yellow/black visual identity and is a multi-view app (Overview / Simulate / Mechanism / Privacy / Sniper Test / Flap Launch / Status & Limits) with sticky top-menu hash routing; see `dashboard/README.md`.
 - Portal integration implemented: `contracts/SealedLaunchFlap.sol`
   (concrete Launcher) + `contracts/SealedLaunchFactory.sol` (lf-v1
   factory) against `contracts/flap/IFlapPortal.sol`, transcribed from the

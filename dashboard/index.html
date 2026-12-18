@@ -18,16 +18,21 @@
           <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 88 18v30c0 24-16 40-38 48C28 88 12 72 12 48V18Z" fill="currentColor"/><rect x="32" y="44" width="36" height="26" rx="5" fill="#0b0e11"/><path d="M40 44v-8a10 10 0 0 1 20 0v8" fill="none" stroke="#0b0e11" stroke-width="6"/></svg>
           <span class="brand-text"><strong>SealedLaunch</strong><small>BNB Privacy Hackathon · Flap track · by spotlesssoul</small></span>
         </a>
-        <p class="top-status"><span class="status-dot" aria-hidden="true"></span><span><strong>Contracts deployed live on BSC testnet</strong> · demo complete · not submitted · test USD quote (tBNB = gas only)</span></p>
+        <p class="top-status"><span class="status-dot" aria-hidden="true"></span><span><strong>Contracts deployed live on BSC testnet</strong> · demo complete · submitted · test USD quote (tBNB = gas only)</span></p>
       </div>
       <nav class="top-nav" aria-label="Dashboard views">
-        <a class="top-link" href="#/overview" data-nav="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10"/></svg><span>Overview</span></a>
-        <a class="top-link" href="#/simulate" data-nav="simulate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 8l7-5 7 5M5 16l7 5 7-5"/></svg><span>Simulate</span></a>
-        <a class="top-link" href="#/mechanism" data-nav="mechanism"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg><span>Mechanism</span></a>
-        <a class="top-link" href="#/privacy" data-nav="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11V8a6 6 0 0 1 12 0v3M5 11h14v10H5z"/></svg><span>Privacy</span></a>
-        <a class="top-link" href="#/sniper" data-nav="sniper"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg><span>Sniper Test</span></a>
-        <a class="top-link" href="#/flap" data-nav="flap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c6 0 14-8 14-14-6 0-14 8-14 14zM5 19c-1 1-2 2-2 2s1-1 2-2z"/></svg><span>Flap Launch</span></a>
-        <a class="top-link" href="#/status" data-nav="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4L19 6"/></svg><span>Status &amp; Limits</span></a>
+        <div class="nav-primary" aria-label="Primary">
+          <a class="top-link" href="#/overview" data-nav="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10"/></svg><span>Overview</span></a>
+          <a class="top-link" href="#/simulate" data-nav="simulate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 8l7-5 7 5M5 16l7 5 7-5"/></svg><span>Simulate</span></a>
+          <a class="top-link" href="#/sniper" data-nav="sniper"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg><span>Sniper Test</span></a>
+        </div>
+        <div class="nav-evidence" aria-label="Evidence">
+          <span class="nav-group-label">Evidence</span>
+          <a class="top-link" href="#/mechanism" data-nav="mechanism"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg><span>Mechanism</span></a>
+          <a class="top-link" href="#/privacy" data-nav="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11V8a6 6 0 0 1 12 0v3M5 11h14v10H5z"/></svg><span>Privacy</span></a>
+          <a class="top-link" href="#/flap" data-nav="flap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c6 0 14-8 14-14-6 0-14 8-14 14zM5 19c-1 1-2 2-2 2s1-1 2-2z"/></svg><span>Flap Launch</span></a>
+          <a class="top-link" href="#/status" data-nav="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4L19 6"/></svg><span>Status &amp; Limits</span></a>
+        </div>
       </nav>
     </div>
   </header>
@@ -44,99 +49,41 @@
   <noscript><p class="callout">JavaScript is disabled: the Overview is readable, but view navigation and the simulation need JavaScript.</p></noscript>
   <!-- ===================== OVERVIEW ===================== -->
   <section class="view hero" data-view="overview" aria-labelledby="overview-heading">
-    <p class="kicker">BNB Privacy Hackathon · Flap track · Pool Launch Launcher</p>
-    <h1 id="overview-heading" tabindex="-1">A fair launch where nobody can see your bid —<br>until bidding is already closed.</h1>
-    <p class="lede">
-      SealedLaunch is a <strong>commit–reveal, uniform-price auction</strong> that runs
-      <em>before</em> any token exists. Participants seal their bid size and maximum price
-      behind a hash, reveal after commits close, and everyone who wins pays the
-      <strong>same clearing price</strong>. The proceeds then seed the Flap pool through the
-      Portal — with <strong>no creator first-buy</strong> (<code>creatorBuyQuote = 0</code>).
-      The quote is <strong>dual</strong>: native BNB (<code>quoteToken = address(0)</code>) or an
-      18-decimal ERC20 enabled in the Portal. The completed live demo used Flap's BSC-testnet
-      <strong>test USD/USDT</strong> — mintable from the official faucet, no real value — so it
-      needed tBNB only for gas and the 0.005 salt-lock fee.
-    </p>
-    <div class="hero-grid">
-      <div class="hero-card">
-        <h3>Private during commit</h3>
-        <p>Bid size + maximum price. On-chain there is only
-        <code>keccak256(abi.encode(chainId, launcher, bid, maxPrice, salt, bidder))</code> and a
-        <em>fixed</em> ticket — fixed precisely so the amount paid at commit
-        (<code>msg.value</code> in native mode, the ERC20 transfer in token mode)
-        cannot leak the bid.</p>
-      </div>
-      <div class="hero-card">
-        <h3>Visible, honestly</h3>
-        <p>Participant addresses and the fact of participation. Bids become public at reveal.
-        This is <strong>not anonymous</strong> and <strong>not anti-Sybil</strong> — see the exact claim in the Privacy view.</p>
-      </div>
-      <div class="hero-card">
-        <h3>Order cannot win</h3>
-        <p>Allocation is a function of the revealed bid set only. Sniping, front-running and
-        transaction reordering cannot change anyone's allocation — try it in the simulator.</p>
-      </div>
-    </div>
+    <p class="kicker">Sealed-bid fair launch for Flap</p>
+    <h1 id="overview-heading" tabindex="-1">Bid in private.<br>Launch at one fair price.</h1>
+    <p class="lede">SealedLaunch seals bid size and maximum price during commit, reveals after bidding closes, and opens the Flap pool at the uniform clearing price — with no creator first-buy.</p>
     <p class="hero-cta">
-      <a class="button primary" href="#/simulate">Run the simulation</a>
-      <a class="button" href="#/sniper">Try to snipe it</a>
-      <a class="button" href="#/flap">See Flap launch path</a>
-      <span class="muted">No install, no wallet, no network — everything in this dashboard runs locally in your browser.</span>
+      <a class="button primary cta-large" href="#/simulate">Run the simulation</a>
+      <a class="button cta-secondary" href="#/sniper">Try to snipe it</a>
     </p>
-    <dl class="facts">
-      <div><dt>Max participants</dt><dd>200 (bounded clearing loop)</dd></div>
-      <div><dt>Price rule</dt><dd>Uniform clearing, floored at reserve</dd></div>
-      <div><dt>Oversubscription</dt><dd>Pro-rata to demand, per-address cap</dd></div>
-      <div><dt>Refund</dt><dd><code>bid − payment + ticket</code>, pull-based</dd></div>
-      <div><dt>Local tests</dt><dd>Auction 16/16 · Portal wiring (mock) 6/6 · Dashboard 15/15 · Fuzz 5,000 + 60 differential</dd></div>
-      <div><dt>Quote modes</dt><dd>Native BNB (<code>address(0)</code>) or Portal-enabled 18-decimal ERC20</dd></div>
-      <div><dt>Live demo quote</dt><dd>Flap test USD/USDT <code>0x190C989D5665a0e404B444b53CAE9AbCfb600157</code> (mintable, no value)</dd></div>
-      <div><dt>Deployment</dt><dd>Live on BSC testnet · SEAL <a href="https://testnet.bscscan.com/address/0xb50124B87c5C8B5475F22895670E8bEE962F7777"><code>0xb50124B87c5C8B5475F22895670E8bEE962F7777</code></a> · project not submitted</dd></div>
-    </dl>
+    <p class="hero-note">No install, no wallet, no network. The simulation runs locally in your browser.</p>
 
-    <div class="status-grid" aria-label="Project status summary">
-      <article class="status-card"><span class="status-label">Dashboard</span><strong>Published</strong><p>Public judge path with local simulation. No wallet connection and no chain writes.</p></article>
-      <article class="status-card"><span class="status-label">Contracts</span><strong>Deployed live</strong><p>Factory <a href="https://testnet.bscscan.com/address/0x34e2e9be4abfdc8eb10507f79bfb454f544938f1"><code>0x34e2e9be4abfdc8eb10507f79bfb454f544938f1</code></a> and Launcher <a href="https://testnet.bscscan.com/address/0xFF9EB3280590c9EA5e90405838Aa7F2c82769176"><code>0xFF9EB3280590c9EA5e90405838Aa7F2c82769176</code></a> completed the BSC-testnet demo.</p></article>
-      <article class="status-card"><span class="status-label">Live demo</span><strong>Complete</strong><p>Proceeds 3,000 mintable test USD, clearing 0.0125 test USD/SEAL, 240,000 SEAL allocated. <a href="https://testnet.bscscan.com/tx/0x25bb77124791256cb0a7bdb89bc7b2aa17a61319dcfac8dcbd8034d8d350acaf">Launch transaction</a> · pool <a href="https://testnet.bscscan.com/address/0x2f89AE665509D3773fce614345501e3a83F1E942"><code>0x2f89AE665509D3773fce614345501e3a83F1E942</code></a>.</p></article>
-      <article class="status-card"><span class="status-label">Submission</span><strong>Not submitted</strong><p>The live testnet demo is complete; the Flap-track entry still awaits final package approval.</p></article>
+    <div class="proof-strip" aria-label="Live demo proof">
+      <div><strong>3,000</strong><span>test USD proceeds</span></div>
+      <div><strong>0.0125</strong><span>clearing / SEAL</span></div>
+      <div><strong>240,000</strong><span>SEAL allocated</span></div>
+      <div><strong>LP burned</strong><span>claims + refunds done</span></div>
     </div>
-    <div class="evidence-grid">
-      <article class="card">
-        <h3>Evidence snapshot</h3>
-        <ul class="check-list">
-          <li>Auction tests <strong>16/16</strong>; Portal mock wiring <strong>6/6</strong></li>
-          <li>Real-Portal fork simulation <strong>7/7 scenarios · 208 assertions</strong> at pinned BSC-testnet block <strong>149161960</strong></li>
-          <li>Live BSC-testnet demo complete: <a href="https://testnet.bscscan.com/tx/0x25bb77124791256cb0a7bdb89bc7b2aa17a61319dcfac8dcbd8034d8d350acaf">launch tx</a>, pool reserves <strong>3,000 test USD / 240,000 SEAL</strong>, LP burned, claims and refunds completed</li>
-          <li>Fuzz: <strong>5,000</strong> model auctions + <strong>60</strong> differential contract auctions</li>
-          <li>Finalize 200 participants batched ≤50; typical max <strong>1,160,052 gas/tx</strong></li>
-        </ul>
-        <p><a href="#/status">Read status &amp; limits →</a></p>
-      </article>
-      <article class="card">
-        <h3>Privacy boundary</h3>
-        <p>Bid size and maximum price are private during commit. Participant addresses and participation are visible, and bids become public at reveal. <strong>Not anonymous, not anti-Sybil.</strong></p>
-        <p><a href="#/privacy">See the exact privacy table →</a></p>
-      </article>
+    <p class="proof-note">Live BSC-testnet demo complete and submitted to the BNB Privacy Hackathon Flap track. Demo quote was Flap test USD — mintable, no real value. <a href="https://testnet.bscscan.com/tx/0x25bb77124791256cb0a7bdb89bc7b2aa17a61319dcfac8dcbd8034d8d350acaf">Launch transaction</a> · <a href="#/flap">Contracts &amp; pool</a></p>
+
+    <div class="hero-grid">
+      <div class="hero-card"><h3>Private while bidding</h3><p>Only a hash and a fixed ticket are visible during commit. Bid size and maximum price stay sealed.</p></div>
+      <div class="hero-card"><h3>One clearing price</h3><p>Everyone who wins pays the same price. Transaction order cannot change allocation.</p></div>
+      <div class="hero-card"><h3>Honest boundary</h3><p>Addresses are visible and bids open at reveal. Not anonymous, not anti-Sybil. <a href="#/privacy">Exact claim</a></p></div>
+    </div>
+
+    <div class="evidence-line">
+      <span><strong>16/16</strong> auction tests</span>
+      <span><strong>7/7</strong> real-Portal fork scenarios</span>
+      <span><strong>5,000 + 60</strong> fuzz auctions</span>
+      <a href="#/status">Status &amp; limits →</a>
     </div>
   </section>
 
   <!-- ===================== SIMULATOR ===================== -->
   <section id="simulate" class="view panel" data-view="simulate" aria-labelledby="simulate-heading" hidden>
-    <h2 id="simulate-heading" tabindex="-1">Interactive simulation <span class="muted">(local, mirrors the contract)</span></h2>
-    <p>
-      This local simulation uses the completed live demo's quote mode, at a smaller illustrative scale: <strong>Flap test USD</strong>
-      (BSC-testnet test USD/USDT, mintable from the official faucet, no real value — demo bids
-      are not capital at risk; what is proven is the mechanism and the Portal integration).
-      Auction parameters: supply <strong>1,000 tokens</strong>, reserve <strong>3 test USD/token</strong>,
-      per-address cap <strong>400 tokens</strong>, fixed ticket <strong>20 test USD</strong>
-      (revealed bids are capped at 100x ticket = 2,000 test USD, bounding last-revealer abort),
-      targeting ~<strong>3,000 test USD</strong> of proceeds — the Portal graduation floor at
-      50% pool share (creation floor 1,500).
-      You bid against Bidder B (1,000 test USD @ max 4), Bidder C (1,000 test USD @ max 3) and optionally
-      Bidder D, who commits but never reveals. The commitment hash and the clearing math are computed
-      in your browser with the same formulas as <code>SealedLaunch.sol</code> (BigInt wei arithmetic,
-      real keccak256) — nothing leaves this page.
-    </p>
+    <h2 id="simulate-heading" tabindex="-1">Simulate a sealed bid</h2>
+    <p class="sim-intro">Local simulation in Flap test USD (mintable, no real value). Supply <strong>1,000 tokens</strong> · reserve <strong>3 test USD/token</strong> · cap <strong>400</strong> · fixed ticket <strong>20 test USD</strong>. You bid against B (1,000 @ max 4), C (1,000 @ max 3), and optional D, who never reveals. Nothing leaves this page.</p>
 
     <ol class="steps" aria-label="Auction phases">
       <li class="step" data-phase="setup"><span>1</span>Commit</li>
@@ -153,12 +100,23 @@
           <strong>Bid inputs locked after commit.</strong>
           Bid size, maximum price, address, salt, and the Bidder D option now match the sealed commitment and cannot be edited until you press Reset. Reveal and finalize use these stored values.
         </p>
-        <label>Bid size (test USD)
-          <input id="in-bid" type="text" inputmode="decimal" value="1500" autocomplete="off">
+        <label class="amount-label">You bid <span class="recommended-badge">Recommended</span>
+          <span class="amount-row"><input id="in-bid" class="amount-input" type="text" inputmode="decimal" value="1500" autocomplete="off"><span class="amount-unit">test USD</span></span>
         </label>
-        <label>Maximum price (test USD / token)
-          <input id="in-maxprice" type="text" inputmode="decimal" value="6" autocomplete="off">
+        <div class="chip-row" role="group" aria-label="Bid size shortcuts">
+          <button type="button" class="chip" data-bid-chip="500">25%</button>
+          <button type="button" class="chip" data-bid-chip="1000">50%</button>
+          <button type="button" class="chip" data-bid-chip="1500">75%</button>
+          <button type="button" class="chip" data-bid-chip="2000">Max</button>
+          <span class="muted small">of 2,000 bound</span>
+        </div>
+        <label class="amount-label">Maximum price
+          <span class="amount-row"><input id="in-maxprice" class="amount-input" type="text" inputmode="decimal" value="6" autocomplete="off"><span class="amount-unit">test USD / token</span></span>
         </label>
+        <div class="slider-block">
+          <input id="in-maxprice-slider" type="range" min="3" max="12" step="0.5" value="6" aria-label="Maximum price slider">
+          <div class="slider-markers"><span>Reserve 3</span><span>Recommended 6</span><span>12</span></div>
+        </div>
         <label>Your address (simulated — visible on-chain)
           <input id="in-address" type="text" value="0x0000000000000000000000000000000000001001" autocomplete="off" spellcheck="false">
         </label>
@@ -196,7 +154,21 @@
         </div>
       </form>
 
-      <div class="card">
+      <aside class="card summary-rail" aria-label="Your position summary">
+        <h3>Position summary</h3>
+        <p class="summary-note" id="sum-note">Live estimate from your current inputs.</p>
+        <dl class="summary-list">
+          <div><dt>Clearing price</dt><dd id="sum-clearing">—</dd></div>
+          <div><dt>Your allocation</dt><dd id="sum-allocation">—</dd></div>
+          <div><dt>Your refund</dt><dd id="sum-refund">—</dd></div>
+          <div><dt>Ticket</dt><dd id="sum-ticket">20 test USD · not paid yet</dd></div>
+          <div><dt>Proceeds</dt><dd id="sum-proceeds">—</dd></div>
+        </dl>
+        <p class="muted small">Estimate mirrors the contract clearing math. Final values settle at Finalize.</p>
+      </aside>
+    </div>
+
+    <div class="card observer-card">
         <h3>What an on-chain observer sees</h3>
         <div class="table-wrap">
           <table>
@@ -215,7 +187,6 @@
         </p>
         <h3>Transaction log</h3>
         <div id="txlog" class="txlog" aria-live="polite"></div>
-      </div>
     </div>
 
     <div id="results-box" class="card results" hidden>
@@ -377,7 +348,7 @@
       <div><dt>Live demo</dt><dd>Quote = Flap test USD/USDT <code>0x190C989D5665a0e404B444b53CAE9AbCfb600157</code> (mintable, no value) · proceeds 3,000 test USD · clearing 0.0125 test USD/SEAL · allocated 240,000 SEAL · pool reserves 3,000 test USD / 240,000 SEAL · LP burned · claims/refunds complete</dd></div>
       <div><dt>Live contracts</dt><dd>Implementation <a href="https://testnet.bscscan.com/address/0xa6b5b7fb39fb0b8193fce460091eab4cca1a247b"><code>0xa6b5b7fb39fb0b8193fce460091eab4cca1a247b</code></a> · Factory <a href="https://testnet.bscscan.com/address/0x34e2e9be4abfdc8eb10507f79bfb454f544938f1"><code>0x34e2e9be4abfdc8eb10507f79bfb454f544938f1</code></a> · Launcher <a href="https://testnet.bscscan.com/address/0xFF9EB3280590c9EA5e90405838Aa7F2c82769176"><code>0xFF9EB3280590c9EA5e90405838Aa7F2c82769176</code></a></dd></div>
       <div><dt>Live token &amp; pool</dt><dd>SEAL <a href="https://testnet.bscscan.com/address/0xb50124B87c5C8B5475F22895670E8bEE962F7777"><code>0xb50124B87c5C8B5475F22895670E8bEE962F7777</code></a> · Pool <a href="https://testnet.bscscan.com/address/0x2f89AE665509D3773fce614345501e3a83F1E942"><code>0x2f89AE665509D3773fce614345501e3a83F1E942</code></a> · <a href="https://testnet.bscscan.com/tx/0x25bb77124791256cb0a7bdb89bc7b2aa17a61319dcfac8dcbd8034d8d350acaf">Launch transaction</a></dd></div>
-      <div><dt>Live network</dt><dd>BSC testnet (chain 97) · Portal creation and graduation floors met · project not submitted</dd></div>
+      <div><dt>Live network</dt><dd>BSC testnet (chain 97) · Portal creation and graduation floors met · project submitted</dd></div>
       <div><dt>Contracts</dt><dd><code>SealedLaunch.sol</code> (auction) · <code>SealedLaunchFlap.sol</code> (Launcher) · <code>SealedLaunchFactory.sol</code> (lf-v1)</dd></div>
     </dl>
   </section>
@@ -386,7 +357,7 @@
   <section id="status" class="view panel" data-view="status" aria-labelledby="status-heading" hidden>
     <h2 id="status-heading" tabindex="-1">Status &amp; honest limitations</h2>
     <ul class="status-list">
-      <li><strong>Dashboard published; contracts deployed live on BSC testnet; project not submitted.</strong> The live demo is complete, while the Simulate view remains a local simulation of the contract logic, not a live auction. There is no wallet connection and nothing to sign.</li>
+      <li><strong>Dashboard published; contracts deployed live on BSC testnet; project submitted.</strong> The live demo is complete, while the Simulate view remains a local simulation of the contract logic, not a live auction. There is no wallet connection and nothing to sign.</li>
       <li><strong>Live evidence:</strong> implementation <a href="https://testnet.bscscan.com/address/0xa6b5b7fb39fb0b8193fce460091eab4cca1a247b"><code>0xa6b5b7fb39fb0b8193fce460091eab4cca1a247b</code></a>, factory <a href="https://testnet.bscscan.com/address/0x34e2e9be4abfdc8eb10507f79bfb454f544938f1"><code>0x34e2e9be4abfdc8eb10507f79bfb454f544938f1</code></a>, launcher <a href="https://testnet.bscscan.com/address/0xFF9EB3280590c9EA5e90405838Aa7F2c82769176"><code>0xFF9EB3280590c9EA5e90405838Aa7F2c82769176</code></a>, SEAL <a href="https://testnet.bscscan.com/address/0xb50124B87c5C8B5475F22895670E8bEE962F7777"><code>0xb50124B87c5C8B5475F22895670E8bEE962F7777</code></a>, pool <a href="https://testnet.bscscan.com/address/0x2f89AE665509D3773fce614345501e3a83F1E942"><code>0x2f89AE665509D3773fce614345501e3a83F1E942</code></a>, and <a href="https://testnet.bscscan.com/tx/0x25bb77124791256cb0a7bdb89bc7b2aa17a61319dcfac8dcbd8034d8d350acaf">launch transaction</a>. Clearing was 0.0125 test USD/SEAL; proceeds were 3,000 test USD; 240,000 SEAL were allocated; pool reserves are 3,000 test USD / 240,000 SEAL; LP dead-address plus minimum-liquidity balances equal total LP supply; token claims, refunds, and leftover claim completed.</li>
       <li><strong>Verified locally:</strong> auction tests 16/16 (uniform clearing, pro-rata, refunds, underfunded-reveal revert, sniper/order invariance, copycat reveal failure, batched 200-participant finalize gas, phase/ticket guards, seeded randomized invariant run, below-minimum cancel with full refunds, expired-launch cancel, 100x-ticket abort bound, cross-auction commitment replay rejection, rejecting/reentrant refund receivers), Portal-wiring tests 6/6 against a mock Portal (including pool opening price == clearing price and tax/duration config bounds), dashboard tests 15/15, and a fuzz campaign (5,000 model auctions + 60 differential contract auctions, invariants held).</li>
       <li><strong>Taxes are declared and bounded:</strong> buy/sell tax each ≤ 1000 bps (10%), anti-farmer ≤ 7 days, tax duration ≤ 90 days (demo: 300/500 bps, 1 day, 30 days). While taxes or the anti-farmer window apply, the effective pool price differs from the clearing price.</li>

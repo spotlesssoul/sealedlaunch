@@ -41,7 +41,7 @@ a horizontally scrollable nav.
   participant addresses visible, bids public at reveal — **not anonymous,
   not anti-Sybil**.
 - Honest status: dashboard published; contracts deployed live on BSC
-  testnet; project not submitted. Live implementation `0xa6b5b7fb39fb0b8193fce460091eab4cca1a247b`,
+  testnet; project submitted to the BNB Privacy Hackathon Flap track. Live implementation `0xa6b5b7fb39fb0b8193fce460091eab4cca1a247b`,
   factory `0x34e2e9be4abfdc8eb10507f79bfb454f544938f1`, launcher `0xFF9EB3280590c9EA5e90405838Aa7F2c82769176`,
   SEAL `0xb50124B87c5C8B5475F22895670E8bEE962F7777`, pool `0x2f89AE665509D3773fce614345501e3a83F1E942`, launch tx
   `0x25bb77124791256cb0a7bdb89bc7b2aa17a61319dcfac8dcbd8034d8d350acaf`. Clearing 0.0125 test USD/SEAL, proceeds 3,000

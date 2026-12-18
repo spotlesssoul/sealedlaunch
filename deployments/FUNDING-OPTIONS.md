@@ -1,6 +1,6 @@
 # SealedLaunch demo funding — dual-quote pivot (blocker removed)
 
-Status 2026-12-18: **DEPLOYED_DEMO_COMPLETE, not submitted.** The
+Status 2026-12-18: **DEPLOYED_DEMO_COMPLETE, submitted.** The
 former funding requirement is gone: it belonged to the native-only demo
 plan. No purchase, transfer, or faucet abuse has been done or is
 proposed here.

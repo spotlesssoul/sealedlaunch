@@ -51,7 +51,7 @@
   "safeReserveTbnb": "0.02",
   "saltLockFeeTbnb": "0.005",
   "status": "DEPLOYED_DEMO_COMPLETE",
-  "submitted": false,
+  "submitted": true,
   "token": "0xb50124B87c5C8B5475F22895670E8bEE962F7777",
   "totalAllocated": "240000",
   "txs": {
@@ -85,5 +85,6 @@
     "reveal-BIDDER1": "0xec8ec9e64a22303db1b9deee1beec251a57776fd857d8284ea0665e943232576",
     "reveal-BIDDER2": "0xa7881ae474c4f668542ed588fe7665c9ff3416450fef0e7001820f5891cd85e4",
     "reveal-BIDDER3": "0x1e94a156dc51a290a1b40c4782d8598b4278548304747dee7924e1ac6fdcfc3f"
-  }
+  },
+  "hackquestProject": "https://www.hackquest.io/projects/SealedLaunch-PcElWh"
 }

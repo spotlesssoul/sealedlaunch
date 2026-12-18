@@ -217,7 +217,13 @@ check('multi-view shell: sticky top menu, BNB theme, honest status', () => {
      'desktop top menu is compact and proportional, not banner-sized');
   ok(/@media \(max-width: 560px\)[\s\S]*?\.top-link \{ min-height: 42px;/.test(css),
      'mobile top-menu links keep a usable touch target while staying compact');
-  ok(html.includes('Contracts deployed live on BSC testnet') && html.includes('demo complete') && html.includes('not submitted'), 'live deployment status visible in header');
+  ok(html.includes('Contracts deployed live on BSC testnet') && html.includes('demo complete') && html.includes('submitted'), 'live deployment + submitted status visible in header');
+  ok(!/not submitted/i.test(html), 'no stale not-submitted copy in dashboard');
+  ok(html.includes('class="nav-primary"') && html.includes('class="nav-evidence"') && html.includes('>Evidence</span>'), 'primary 3-pill nav + Evidence secondary group');
+  ok(html.indexOf('data-nav="overview"') < html.indexOf('data-nav="simulate"') && html.indexOf('data-nav="simulate"') < html.indexOf('data-nav="sniper"') && html.indexOf('data-nav="sniper"') < html.indexOf('class="nav-evidence"'), 'primary nav order Overview/Simulate/Sniper before Evidence');
+  ok(html.includes('Run the simulation') && html.includes('cta-large') && html.includes('Bid in private.'), 'short headline + one large primary CTA');
+  ok(html.includes('summary-rail') && html.includes('id="sum-clearing"') && html.includes('id="sum-allocation"') && html.includes('id="sum-refund"') && html.includes('id="sum-ticket"'), 'simulate summary rail with clearing/allocation/refund/ticket');
+  ok(html.includes('data-bid-chip="500"') && html.includes('data-bid-chip="2000"') && html.includes('id="in-maxprice-slider"') && html.includes('Recommended') && html.includes('Reserve 3'), 'bid chips, max-price slider with reserve marker, Recommended badge');
   ok(!html.includes('funding blocker'), 'stale funding-blocker claim removed');
   ok(js.includes('el.hidden = el.dataset.view !== view.key'),
      'menu click replaces the active view instead of anchor-scrolling');
@@ -229,7 +235,7 @@ check('multi-view shell: sticky top menu, BNB theme, honest status', () => {
      'attack cards cannot force mobile page overflow');
   ok(html.includes('class="privacy-table"') && css.includes('table.privacy-table { min-width: 0;'),
      'privacy table fits mobile without clipped columns');
-  ok(html.includes('Dashboard published; contracts deployed live on BSC testnet; project not submitted'),
+  ok(html.includes('Dashboard published; contracts deployed live on BSC testnet; project submitted'),
      'honest deployment status');
   ok(html.includes('149161960') && html.includes('208 assertions'),
      'fork evidence claim present');
@@ -274,11 +280,14 @@ check('commitment preview, input lock, repo link, and funding status regressions
      js.includes("$('preview-hash').textContent = participants[0].commitment;"),
      'post-commit preview cannot diverge from the stored commitment');
 
-  for (const id of ['in-bid', 'in-maxprice', 'in-address', 'in-salt',
+  for (const id of ['in-bid', 'in-maxprice', 'in-maxprice-slider', 'in-address', 'in-salt',
                     'btn-salt', 'in-include-d']) {
     ok(js.includes(`'${id}'`), 'commit input is lock-managed: ' + id);
   }
-  ok(js.includes('COMMIT_INPUT_IDS.forEach((id) => { $(id).disabled = locked; });'),
+  ok(js.includes('COMMIT_INPUT_IDS.forEach((id) => { $(id).disabled = locked; });') && js.includes("[data-bid-chip]"),
+     'bid chips share the lock switch');
+  ok(js.includes('function updateSummary') && js.includes('finalizeAuction(set, PARAMS)'), 'summary rail estimates with contract clearing math');
+  ok(true,
      'all commitment-determining inputs share the lock switch');
   ok(js.includes("setBidInputsLocked(phase !== 'setup');"),
      'inputs lock after Commit and remain locked through finalize');
@@ -321,8 +330,8 @@ check('dual-quote demo facts consistent across dashboard + docs', () => {
        name + ' states test USD is mintable with no value');
     ok(!/funding blocker|BLOCKED_FUNDING|3\.75 tBNB needed/i.test(text),
        name + ' carries no stale funding-blocker claim');
-    ok(/deployed live/i.test(text) && /not submitted/i.test(text),
-       name + ' keeps honest deployed-live / not-submitted status');
+    ok(/deployed live/i.test(text) && /submitted/i.test(text) && !/not submitted/i.test(text),
+       name + ' keeps honest deployed-live / submitted status');
   }
   ok(html.includes('1,500 creation floor') && html.includes('3,000 graduation floor'),
      'dashboard states creation/graduation floors');
@@ -336,7 +345,7 @@ check('dual-quote demo facts consistent across dashboard + docs', () => {
      'rebasing/paused/blacklist quote tokens declared unsupported');
   ok(js.includes("' test USD'") && !js.includes("' BNB'"),
      'simulation amounts are labelled test USD, never BNB');
-  ok(html.includes('value="1500"') && html.includes('Bid size (test USD)'),
+  ok(html.includes('value="1500"') && html.includes('You bid') && html.includes('test USD'),
      'simulation defaults match the test-USD demo scale');
   const cfg = JSON.parse(read('..', 'deployments', 'bsc-testnet.json'));
   eq(cfg.quoteToken, TEST_USD, 'demo config quote = Flap test USD');
@@ -345,7 +354,8 @@ check('dual-quote demo facts consistent across dashboard + docs', () => {
   ok(Object.keys(cfg.txs).length >= 30, 'live txs recorded');
   eq(cfg.token, '0xb50124B87c5C8B5475F22895670E8bEE962F7777', 'live SEAL token recorded');
   eq(cfg.pool, '0x2f89AE665509D3773fce614345501e3a83F1E942', 'live pool recorded');
-  eq(cfg.submitted, false, 'project remains not submitted');
+  eq(cfg.submitted, true, 'project submitted');
+  eq(cfg.hackquestProject, 'https://www.hackquest.io/projects/SealedLaunch-PcElWh', 'HackQuest project recorded');
   ok(!('salt' in cfg), 'deployment record contains no salt');
 });
 

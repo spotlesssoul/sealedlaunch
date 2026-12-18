@@ -1,6 +1,6 @@
 # SealedLaunch — BSC Testnet deployment (chain 97)
 
-Status 2026-12-18: **DEPLOYED_DEMO_COMPLETE — project not submitted.**
+Status 2026-12-18: **DEPLOYED_DEMO_COMPLETE — project submitted to the BNB Privacy Hackathon Flap track.**
 The dual-quote demo completed live on BSC testnet with Gabe's approval.
 The former ~3.75 tBNB funding requirement belonged to the native-only demo
 plan and was removed by the dual-quote pivot.
@@ -33,7 +33,7 @@ plan and was removed by the dual-quote pivot.
 - ERC20 quote scope: plain Portal-enabled 18-decimal tokens only.
   Fee-on-transfer quotes are rejected by balance-delta checks; rebasing/paused/blacklist-capable tokens are not supported.
 - Not tested live: post-launch trading, tax collection, and dividend
-  distribution. Project remains **not submitted**.
+  distribution. Project submitted to the BNB Privacy Hackathon Flap track.
 
 ## Historical note: why the old plan needed 3.75 tBNB
 
