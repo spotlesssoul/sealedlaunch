@@ -5,13 +5,13 @@ zero network calls, works offline from `file://` or any static host.
 Published at https://sealedlaunch.vercel.app (Vercel root directory:
 `dashboard`).
 
-Multi-view app shell: a fixed sidebar switches between seven views —
+Multi-view app shell: a sticky top menu switches between seven views —
 Overview, Simulate, Mechanism, Privacy, Sniper Test, Flap Launch, and
 Status & Limits. Hash routes (`#/overview`, `#/simulate`, …) are
 deep-linkable, browser back/forward works, only the active view is
-shown, and simulation state survives view switching because nothing
-reloads. On mobile the sidebar becomes a top bar with a horizontally
-scrollable nav.
+shown below the top menu, and simulation state survives view switching
+because nothing reloads. On mobile the top menu remains at the top with
+a horizontally scrollable nav.
 
 - Explains commit / reveal / uniform clearing (pro-rata) / pull-based refund
   and the Flap Portal launch flow.

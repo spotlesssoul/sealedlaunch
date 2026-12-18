@@ -162,12 +162,13 @@ check('hash routing: seven views, deep links, legacy aliases, fallback', () => {
   eq(routeFromHash('#/does-not-exist'), 'overview', 'unknown route fallback');
 });
 
-check('multi-view shell: sidebar nav, one visible view, honest status', () => {
+check('multi-view shell: sticky top menu, one visible view, honest status', () => {
   const here = dirname(fileURLToPath(import.meta.url));
   const html = readFileSync(join(here, 'index.html'), 'utf8');
   const css = readFileSync(join(here, 'styles.css'), 'utf8');
+  const js = readFileSync(join(here, 'app.js'), 'utf8');
   for (const v of VIEWS) {
-    ok(html.includes(`data-nav="${v.key}"`), 'sidebar link ' + v.key);
+    ok(html.includes(`data-nav="${v.key}"`), 'top-menu link ' + v.key);
     ok(html.includes(`href="#/${v.key}"`), 'hash route link ' + v.key);
     ok(html.includes(`data-view="${v.key}"`), 'view section ' + v.key);
   }
@@ -175,7 +176,18 @@ check('multi-view shell: sidebar nav, one visible view, honest status', () => {
      'six non-overview views start hidden');
   ok(!/data-view="overview"[^>]*hidden/.test(html), 'overview visible by default');
   ok(css.includes('.view[hidden]'), 'hidden views are display:none');
-  ok(css.includes('.side-link.active'), 'active nav state styled');
+  ok(css.includes('.top-link.active'), 'active top-menu state styled');
+  ok(html.includes('class="top-menu"') && html.includes('class="top-nav"'),
+     'navigation is a top menu, not a sidebar');
+  ok(!html.includes('sidebar') && !css.includes('.sidebar'),
+     'no sidebar shell remains');
+  ok(/\.top-menu\s*\{[^}]*position:\s*sticky;[^}]*top:\s*0;/s.test(css),
+     'top menu stays sticky at page top');
+  ok(html.includes('funding blocker 3.75 tBNB'), 'funding blocker visible in header');
+  ok(js.includes('el.hidden = el.dataset.view !== view.key'),
+     'menu click replaces the active view instead of anchor-scrolling');
+  ok(js.includes("window.scrollTo({ top: 0"),
+     'new view starts at the top below the sticky menu');
   ok(html.includes('Dashboard published; contracts not deployed live; project not submitted'),
      'honest deployment status');
   ok(html.includes('149161960') && html.includes('118 assertions'),

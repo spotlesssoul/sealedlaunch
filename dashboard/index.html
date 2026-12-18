@@ -10,35 +10,34 @@
 </head>
 <body>
 <div class="app-shell">
-  <aside class="sidebar">
-    <a class="brand" href="#/overview" aria-label="SealedLaunch overview">
-      <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 88 18v30c0 24-16 40-38 48C28 88 12 72 12 48V18Z" fill="currentColor"/><rect x="32" y="44" width="36" height="26" rx="5" fill="#0b1220"/><path d="M40 44v-8a10 10 0 0 1 20 0v8" fill="none" stroke="#0b1220" stroke-width="6"/></svg>
-      <span>SealedLaunch</span>
-    </a>
-    <p class="side-sub">Sealed-bid fair launch<br>for Flap Portal</p>
-    <nav class="side-nav" aria-label="Dashboard views">
-      <a class="side-link" href="#/overview" data-nav="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10"/></svg><span>Overview</span></a>
-      <a class="side-link" href="#/simulate" data-nav="simulate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 8l7-5 7 5M5 16l7 5 7-5"/></svg><span>Simulate</span></a>
-      <a class="side-link" href="#/mechanism" data-nav="mechanism"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg><span>Mechanism</span></a>
-      <a class="side-link" href="#/privacy" data-nav="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11V8a6 6 0 0 1 12 0v3M5 11h14v10H5z"/></svg><span>Privacy</span></a>
-      <a class="side-link" href="#/sniper" data-nav="sniper"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg><span>Sniper Test</span></a>
-      <a class="side-link" href="#/flap" data-nav="flap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c6 0 14-8 14-14-6 0-14 8-14 14zM5 19c-1 1-2 2-2 2s1-1 2-2z"/></svg><span>Flap Launch</span></a>
-      <a class="side-link" href="#/status" data-nav="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4L19 6"/></svg><span>Status &amp; Limits</span></a>
-    </nav>
-    <div class="side-status">
-      <span class="status-dot" aria-hidden="true"></span>
-      <div><strong>Dashboard published</strong><span>Contracts not deployed live · not submitted</span></div>
+  <header class="top-menu">
+    <div class="top-menu-inner">
+      <div class="top-menu-row">
+        <a class="brand" href="#/overview" aria-label="SealedLaunch overview">
+          <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 88 18v30c0 24-16 40-38 48C28 88 12 72 12 48V18Z" fill="currentColor"/><rect x="32" y="44" width="36" height="26" rx="5" fill="#0b1220"/><path d="M40 44v-8a10 10 0 0 1 20 0v8" fill="none" stroke="#0b1220" stroke-width="6"/></svg>
+          <span class="brand-text"><strong>SealedLaunch</strong><small>Sealed-bid fair launch for Flap Portal · by spotlesssoul</small></span>
+        </a>
+        <p class="top-status"><span class="status-dot" aria-hidden="true"></span><span><strong>Dashboard published</strong> · contracts not deployed live · not submitted · funding blocker 3.75 tBNB</span></p>
+      </div>
+      <nav class="top-nav" aria-label="Dashboard views">
+        <a class="top-link" href="#/overview" data-nav="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10"/></svg><span>Overview</span></a>
+        <a class="top-link" href="#/simulate" data-nav="simulate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 8l7-5 7 5M5 16l7 5 7-5"/></svg><span>Simulate</span></a>
+        <a class="top-link" href="#/mechanism" data-nav="mechanism"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg><span>Mechanism</span></a>
+        <a class="top-link" href="#/privacy" data-nav="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11V8a6 6 0 0 1 12 0v3M5 11h14v10H5z"/></svg><span>Privacy</span></a>
+        <a class="top-link" href="#/sniper" data-nav="sniper"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg><span>Sniper Test</span></a>
+        <a class="top-link" href="#/flap" data-nav="flap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c6 0 14-8 14-14-6 0-14 8-14 14zM5 19c-1 1-2 2-2 2s1-1 2-2z"/></svg><span>Flap Launch</span></a>
+        <a class="top-link" href="#/status" data-nav="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4L19 6"/></svg><span>Status &amp; Limits</span></a>
+      </nav>
     </div>
-    <p class="byline">by <strong>spotlesssoul</strong></p>
-  </aside>
+  </header>
   <div class="main-wrap">
-    <header class="topbar">
+    <div class="view-bar">
       <div>
         <p class="topbar-kicker">BNB Privacy Hackathon · Flap track</p>
         <p class="topbar-title" id="view-title">Overview</p>
       </div>
       <span class="badge warn-badge">Local simulation · no wallet · no network</span>
-    </header>
+    </div>
 
 <main id="main" tabindex="-1">
   <noscript><p class="callout">JavaScript is disabled: the Overview is readable, but view navigation and the simulation need JavaScript.</p></noscript>
