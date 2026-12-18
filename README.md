@@ -8,16 +8,27 @@ rules before any token exists, then hands the proceeds to the Flap Portal
 
 **Dual-quote:** `quoteToken = address(0)` runs the auction in native BNB;
 any other quote is an 18-decimal ERC20 enabled in the Portal, and ticket,
-bids, refunds and proceeds are all denominated in that quote. The planned
-live demo quotes in Flap's BSC-testnet test USD/USDT
+bids, refunds and proceeds are all denominated in that quote. The completed
+live demo quoted in Flap's BSC-testnet test USD/USDT
 (`0x190C989D5665a0e404B444b53CAE9AbCfb600157`) — mintable from the official
-faucet, no real value — targeting 3,000 test USD of proceeds (Portal
-creation floor 1,500; graduation floor 3,000 at 50% pool share). tBNB then
-covers only gas + the 0.005 salt-lock fee (est. ~0.0065 tBNB at 0.1 gwei,
-0.02 safe reserve; the deployer holds 0.1 tBNB). Demo bids are mintable
-test tokens, not capital at risk: the demo proves the mechanism and the
-Portal integration, not market demand. **Not deployed live, not submitted**
-(as of 2026-12-18).
+faucet, no real value — with 3,000 test USD of proceeds (Portal
+creation floor 1,500; graduation floor 3,000 at 50% pool share). tBNB covered only gas + the 0.005 salt-lock fee; the deployer retained
+0.063860086 tBNB after the independently verified run. Demo bids were
+mintable test tokens, not capital at risk.
+
+**Live BSC-testnet demo complete (2026-12-18), project not submitted.**
+Implementation [`0xa6b5b7fb39fb0b8193fce460091eab4cca1a247b`](https://testnet.bscscan.com/address/0xa6b5b7fb39fb0b8193fce460091eab4cca1a247b),
+factory [`0x34e2e9be4abfdc8eb10507f79bfb454f544938f1`](https://testnet.bscscan.com/address/0x34e2e9be4abfdc8eb10507f79bfb454f544938f1),
+launcher [`0xFF9EB3280590c9EA5e90405838Aa7F2c82769176`](https://testnet.bscscan.com/address/0xFF9EB3280590c9EA5e90405838Aa7F2c82769176),
+SEAL [`0xb50124B87c5C8B5475F22895670E8bEE962F7777`](https://testnet.bscscan.com/address/0xb50124B87c5C8B5475F22895670E8bEE962F7777), and pool
+[`0x2f89AE665509D3773fce614345501e3a83F1E942`](https://testnet.bscscan.com/address/0x2f89AE665509D3773fce614345501e3a83F1E942). The
+[launch transaction](https://testnet.bscscan.com/tx/0x25bb77124791256cb0a7bdb89bc7b2aa17a61319dcfac8dcbd8034d8d350acaf) completed at
+clearing 0.0125 test USD/SEAL with 3,000 test USD proceeds, 240,000 SEAL
+allocated, pool reserves of 3,000 test USD / 240,000 SEAL, LP burned, and
+claims/refunds completed. Test USD is mintable and has no value, so this
+proves mechanism and Portal integration, not capital at risk or market demand.
+Post-launch trading, tax collection, and dividend distribution were not tested
+live.
 
 ## What is private, exactly
 
@@ -85,7 +96,7 @@ Accounting invariant after finalize:
 
 ## Status / honest limitations
 
-- **Dashboard published at https://sealedlaunch.vercel.app; contracts not deployed live; project not submitted.** The dashboard uses a BNB Chain yellow/black visual identity and is a multi-view app (Overview / Simulate / Mechanism / Privacy / Sniper Test / Flap Launch / Status & Limits) with sticky top-menu hash routing; see `dashboard/README.md`.
+- **Dashboard published at https://sealedlaunch.vercel.app; contracts deployed live on BSC testnet; project not submitted.** The dashboard uses a BNB Chain yellow/black visual identity and is a multi-view app (Overview / Simulate / Mechanism / Privacy / Sniper Test / Flap Launch / Status & Limits) with sticky top-menu hash routing; see `dashboard/README.md`.
 - Portal integration implemented: `contracts/SealedLaunchFlap.sol`
   (concrete Launcher) + `contracts/SealedLaunchFactory.sol` (lf-v1
   factory) against `contracts/flap/IFlapPortal.sol`, transcribed from the
@@ -101,27 +112,21 @@ Accounting invariant after finalize:
   rules) **and** fork-tested against the real Portal bytecode/state at
   pinned BSC-testnet block 149161960 via read-only RPC
   (`https://bsc-testnet-rpc.publicnode.com`, ethereumjs lazy-state
-  simulation): 4/4 scenarios — demo config, 1000/1000 bps tax boundary,
-  below-floor rejection + expiry refunds, creation failures. Token landed
-  exactly at the predicted vanity address, pool opened at the clearing
-  price, distribution pulled in full, LP burned. Evidence:
-  `deployments/FORK-EVIDENCE-2026-12-18.json`, detail in
-  `QA-REPORT-2026-12-18.md` §9. This is simulation against real
-  bytecode/state, **not** a live deployment or full archive fork.
+  simulation): 7/7 scenarios and 208 assertions in the dual-quote run.
+  Evidence: `deployments/FORK-EVIDENCE-DUAL-QUOTE-2026-12-18.json`, detail
+  in `QA-REPORT-2026-12-18.md` §10. The subsequent live demo is recorded in
+  `deployments/bsc-testnet.json` and QA §11.
 - Live BSC Testnet read-only probe 2026-12-18: chain 97, Portal code
   present at `0x000042108465206185A077Edc3F3fd2b49060000`,
   `SALT_LOCK_FEE() = 0.005 BNB`, `featureFlags() = 0` (creation not
   paused), `launcherFactoryMultiplier(0x0) = (false, 10000)`.
 - **Demo funding (dual-quote pivot, 2026-12-18):** the earlier
   native-only demo needed ~3.75 tBNB because the Portal floors had to be
-  met in tBNB; that is no longer the plan or a blocker. The demo quotes
-  in mintable Flap test USD (no value; see above), so tBNB is gas +
-  salt-lock fee only and the deployer's 0.1 tBNB is sufficient. Native
-  mode remains available but still requires the full BNB/tBNB quote
-  amount to meet the floors. Verify balances live before any deployment
-  attempt. The vanity salt is already mined (predicted token ends
-  `0x7777`). Per Flap docs, on BSC Testnet a factory can be tested
-  before being enabled; audit + enable is a mainnet gate.
+  met in tBNB. The completed demo quoted in mintable Flap test USD (no
+  value), so tBNB covered gas + salt-lock fee only. Native mode remains
+  available but still requires the full BNB/tBNB quote amount to meet the
+  floors. Per Flap docs, on BSC Testnet a factory can be tested before
+  being enabled; audit + enable is a mainnet gate.
 
 - Launch parameters in the concrete Launcher: `creatorBuyQuote = 0`
   (asserted in tests); buy/sell tax and anti-farmer/tax durations are
@@ -139,10 +144,9 @@ Accounting invariant after finalize:
   CSPRNG salt enforced in the dashboard; tax/duration config bounded;
   finalize batched (200 participants: max 1.16M gas/tx typical,
   2.88M constructed worst case). Regression tests cover each.
-- **Remaining limitations:** not deployed live and not submitted yet
-  (dual-quote demo planned, gas-sufficient; see
-  `deployments/FUNDING-OPTIONS.md`); fork simulation only, no live
-  transactions; ERC20 quote mode supports only plain Portal-enabled
+- **Remaining limitations:** deployed live on BSC testnet but not
+  submitted yet; post-launch trading/tax/dividend behavior not tested live;
+  ERC20 quote mode supports only plain Portal-enabled
   18-decimal tokens — fee-on-transfer quotes are rejected by
   balance-delta checks, and rebasing/paused/blacklist-capable tokens are
   not supported (a rebase or freeze mid-auction can break accounting or
@@ -156,8 +160,8 @@ Accounting invariant after finalize:
 ## Tests
 
 ```
-node test/run-tests.mjs          # auction: 13/13
-node test/run-portal-tests.mjs   # Portal wiring vs mock: 4/4
+node test/run-tests.mjs          # auction: 16/16
+node test/run-portal-tests.mjs   # Portal wiring vs mock: 6/6
 node dashboard/test-dashboard.mjs # dashboard logic: 15/15
 node test/fuzz-clearing.mjs      # fuzz: 5,000 model + 60 differential
 FORK_BLOCK=149161960 node test/run-fork-portal-tests.mjs  # real Portal fork, read-only RPC

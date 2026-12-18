@@ -95,7 +95,7 @@ mkdirSync(dirname(statePath), { recursive: true });
 const state = existsSync(statePath) ? JSON.parse(readFileSync(statePath, 'utf8')) : {};
 state.chainId = 97; state.portal = PORTAL; state.deployer = deployer.address;
 state.quoteToken = TEST_USD; state.quoteMode = 'ERC20_TEST_USD';
-state.salt = SALT; state.predictedToken = predictedToken;
+state.predictedToken = predictedToken;
 state.bidders = BIDS.map((b) => account(b.role).address);
 const save = () => writeFileSync(statePath, JSON.stringify(state, null, 2) + '\n');
 state.txs = state.txs || {};

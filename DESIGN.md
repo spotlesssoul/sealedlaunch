@@ -10,15 +10,15 @@ BSC Testnet), which creates the token and seeds the pool.
 means the quote is native BNB; otherwise the quote is an 18-decimal
 ERC20 enabled in the Portal. Ticket, bids, payments, refunds and
 proceeds are denominated in the quote; all amounts below are quote
-units. The planned live demo uses Flap's BSC-testnet test USD/USDT
+units. The completed live demo used Flap's BSC-testnet test USD/USDT
 (`0x190C989D5665a0e404B444b53CAE9AbCfb600157`, mintable from the official
 faucet, no real value) with a 3,000 test USD proceeds target — Portal
 creation floor 1,500, graduation floor 3,000 at 50% pool share. tBNB is
 then only gas + the 0.005 salt-lock fee (est. ~0.0065 tBNB at 0.1 gwei;
 0.02 safe reserve; deployer holds 0.1 tBNB, so gas is sufficient). Demo
 bids are mintable test tokens, not capital at risk — the demo proves
-mechanism + Portal integration, not demand. Not deployed live, not
-submitted.
+mechanism + Portal integration, not demand. Deployed live on BSC
+testnet; not submitted.
 
 This document is the explicit mechanism definition the code implements.
 Where prose and code disagree, that is a bug in one of them — the fuzz
@@ -191,10 +191,15 @@ proceeds. That cost/UX note is part of the design, stated honestly.
 
 ## Known limitations (not claimed otherwise)
 
-- Not deployed live, not submitted. Portal wiring is verified against a
-  local mock **and** by fork simulation against the real Portal
-  bytecode/state at pinned block 149161960 (QA §9) — simulation, not a
-  live deployment or full archive fork.
+- Deployed live on BSC testnet, not submitted. Implementation
+  `0xa6b5b7fb39fb0b8193fce460091eab4cca1a247b`, factory `0x34e2e9be4abfdc8eb10507f79bfb454f544938f1`, launcher
+  `0xFF9EB3280590c9EA5e90405838Aa7F2c82769176`, SEAL `0xb50124B87c5C8B5475F22895670E8bEE962F7777`, pool
+  `0x2f89AE665509D3773fce614345501e3a83F1E942`; launch tx `0x25bb77124791256cb0a7bdb89bc7b2aa17a61319dcfac8dcbd8034d8d350acaf`.
+  Clearing 0.0125 test USD/SEAL, proceeds 3,000 test USD, allocated
+  240,000 SEAL, reserves 3,000 test USD / 240,000 SEAL, LP burned, and
+  claims/refunds completed. Portal wiring was also fork-tested against
+  real bytecode/state at pinned block 149161960 (QA §10). Post-launch
+  trading, tax collection, and dividend distribution were not tested live.
 - Claim-to-other-address exists for refunds (`claimRefundTo`, recovery
   path); token claims are same-address, so allocations remain linkable
   to the visible participant address.
@@ -208,7 +213,6 @@ proceeds. That cost/UX note is part of the design, stated honestly.
   (`address(0)`) still requires the full BNB/tBNB quote amount to meet
   the Portal floors; the test-USD demo avoids that only because its
   quote is mintable testnet token with no value.
-- Live testnet demo is planned in test USD and gas-sufficient (former
-  ~3.75 tBNB native-only funding requirement removed by the dual-quote
-  pivot) — see `deployments/FUNDING-OPTIONS.md`. Not deployed live,
-  not submitted.
+- Live testnet demo completed in test USD (former ~3.75 tBNB native-only
+  funding requirement removed by the dual-quote pivot) — see
+  `deployments/FUNDING-OPTIONS.md`. Deployed live, not submitted.

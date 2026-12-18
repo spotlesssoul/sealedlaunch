@@ -217,7 +217,7 @@ check('multi-view shell: sticky top menu, BNB theme, honest status', () => {
      'desktop top menu is compact and proportional, not banner-sized');
   ok(/@media \(max-width: 560px\)[\s\S]*?\.top-link \{ min-height: 42px;/.test(css),
      'mobile top-menu links keep a usable touch target while staying compact');
-  ok(html.includes('dual-quote demo in test USD (tBNB = gas only)'), 'dual-quote demo status visible in header');
+  ok(html.includes('Contracts deployed live on BSC testnet') && html.includes('demo complete') && html.includes('not submitted'), 'live deployment status visible in header');
   ok(!html.includes('funding blocker'), 'stale funding-blocker claim removed');
   ok(js.includes('el.hidden = el.dataset.view !== view.key'),
      'menu click replaces the active view instead of anchor-scrolling');
@@ -229,9 +229,9 @@ check('multi-view shell: sticky top menu, BNB theme, honest status', () => {
      'attack cards cannot force mobile page overflow');
   ok(html.includes('class="privacy-table"') && css.includes('table.privacy-table { min-width: 0;'),
      'privacy table fits mobile without clipped columns');
-  ok(html.includes('Dashboard published; contracts not deployed live; project not submitted'),
+  ok(html.includes('Dashboard published; contracts deployed live on BSC testnet; project not submitted'),
      'honest deployment status');
-  ok(html.includes('149161960') && html.includes('118 assertions'),
+  ok(html.includes('149161960') && html.includes('208 assertions'),
      'fork evidence claim present');
   ok(!/panggabean|@gmail\.com/i.test(html), 'no personal name/email in dashboard');
 });
@@ -300,7 +300,7 @@ check('commitment preview, input lock, repo link, and funding status regressions
   ok(!activeDocs.includes('0.00025'),
      'stale 0.00025 tBNB balance claim is absent');
   ok(html.includes('former blocker removed by the dual-quote pivot') &&
-     html.includes('does not display a current balance'),
+     html.includes('does not read balances live'),
      'funding status explains the pivot and makes no static live-balance claim');
 });
 
@@ -321,14 +321,14 @@ check('dual-quote demo facts consistent across dashboard + docs', () => {
        name + ' states test USD is mintable with no value');
     ok(!/funding blocker|BLOCKED_FUNDING|3\.75 tBNB needed/i.test(text),
        name + ' carries no stale funding-blocker claim');
-    ok(/not deployed live|not deployed/i.test(text) && /not submitted/i.test(text),
-       name + ' keeps honest not-deployed / not-submitted status');
+    ok(/deployed live/i.test(text) && /not submitted/i.test(text),
+       name + ' keeps honest deployed-live / not-submitted status');
   }
-  ok(html.includes('creation floor 1,500') && html.includes('graduation floor 3,000'),
+  ok(html.includes('1,500 creation floor') && html.includes('3,000 graduation floor'),
      'dashboard states creation/graduation floors');
-  ok(html.includes('0.0065 tBNB') && html.includes('0.02 safe reserve') &&
-     html.includes('deployer holds 0.1 tBNB'),
-     'dashboard states gas estimate, safe reserve, deployer balance');
+  ok(html.includes('0.063860086 tBNB') && html.includes('3,000 test USD') &&
+     html.includes('0.0125 test USD/SEAL'),
+     'dashboard states live proceeds, clearing, and dated remaining balance');
   ok(/fee-on-transfer/i.test(html + docs) && /balance[- ]delta/i.test(html + docs),
      'fee-on-transfer rejection via balance-delta documented');
   ok(/rebasing/i.test(html + docs) && /blacklist/i.test(html + docs) &&
@@ -340,9 +340,13 @@ check('dual-quote demo facts consistent across dashboard + docs', () => {
      'simulation defaults match the test-USD demo scale');
   const cfg = JSON.parse(read('..', 'deployments', 'bsc-testnet.json'));
   eq(cfg.quoteToken, TEST_USD, 'demo config quote = Flap test USD');
-  eq(cfg.status, 'NOT_DEPLOYED', 'demo config clearly not deployed');
+  eq(cfg.status, 'DEPLOYED_DEMO_COMPLETE', 'demo config records completed live deployment');
   eq(cfg.proceedsTargetTestUsd, '3000', 'proceeds target 3,000 test USD');
-  eq(Object.keys(cfg.txs).length, 0, 'no live txs recorded');
+  ok(Object.keys(cfg.txs).length >= 30, 'live txs recorded');
+  eq(cfg.token, '0xb50124B87c5C8B5475F22895670E8bEE962F7777', 'live SEAL token recorded');
+  eq(cfg.pool, '0x2f89AE665509D3773fce614345501e3a83F1E942', 'live pool recorded');
+  eq(cfg.submitted, false, 'project remains not submitted');
+  ok(!('salt' in cfg), 'deployment record contains no salt');
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

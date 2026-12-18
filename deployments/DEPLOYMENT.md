@@ -1,60 +1,39 @@
 # SealedLaunch — BSC Testnet deployment (chain 97)
 
-Status 2026-12-18: **NOT_DEPLOYED** — nothing deployed live yet, project
-not submitted. Real-Portal fork test passed 4/4 at pinned block
-149161960 (QA §9). The former ~3.75 tBNB funding requirement belonged to the
-native-only demo plan and is **removed by the dual-quote pivot** below;
-it is not a blocker anymore.
+Status 2026-12-18: **DEPLOYED_DEMO_COMPLETE — project not submitted.**
+The dual-quote demo completed live on BSC testnet with Gabe's approval.
+The former ~3.75 tBNB funding requirement belonged to the native-only demo
+plan and was removed by the dual-quote pivot.
 
-## Dual-quote demo plan (approved pivot, 2026-12-18)
+## Live evidence
 
-The contract is dual-quote: `quoteToken = address(0)` = native BNB;
-otherwise the quote is an 18-decimal ERC20 enabled in the Portal, and
-ticket / bids / refunds / proceeds are denominated in that quote.
-
-Planned live demo:
-
+- Implementation: [`0xa6b5b7fb39fb0b8193fce460091eab4cca1a247b`](https://testnet.bscscan.com/address/0xa6b5b7fb39fb0b8193fce460091eab4cca1a247b)
+- Factory: [`0x34e2e9be4abfdc8eb10507f79bfb454f544938f1`](https://testnet.bscscan.com/address/0x34e2e9be4abfdc8eb10507f79bfb454f544938f1)
+- Launcher: [`0xFF9EB3280590c9EA5e90405838Aa7F2c82769176`](https://testnet.bscscan.com/address/0xFF9EB3280590c9EA5e90405838Aa7F2c82769176)
+- SEAL token: [`0xb50124B87c5C8B5475F22895670E8bEE962F7777`](https://testnet.bscscan.com/address/0xb50124B87c5C8B5475F22895670E8bEE962F7777)
+- Pool: [`0x2f89AE665509D3773fce614345501e3a83F1E942`](https://testnet.bscscan.com/address/0x2f89AE665509D3773fce614345501e3a83F1E942)
+- Launch transaction: [`0x25bb77124791256cb0a7bdb89bc7b2aa17a61319dcfac8dcbd8034d8d350acaf`](https://testnet.bscscan.com/tx/0x25bb77124791256cb0a7bdb89bc7b2aa17a61319dcfac8dcbd8034d8d350acaf)
 - Quote: Flap BSC-testnet test USD/USDT
-  `0x190C989D5665a0e404B444b53CAE9AbCfb600157` — mintable from the
-  official faucet, **no real value**. Demo bids are therefore not
-  capital at risk; the demo proves the mechanism and the Portal
+  `0x190C989D5665a0e404B444b53CAE9AbCfb600157` — mintable, **no real value**.
+  Demo bids were not capital at risk; the run proves mechanism and Portal
   integration, not market demand.
-- Proceeds target: **3,000 test USD**. Portal creation floor **1,500**;
-  graduation floor **3,000** at 50% pool share.
-- tBNB is needed only for gas + the 0.005 salt-lock fee: estimated
-  ~0.0065 tBNB total at 0.1 gwei, 0.02 tBNB as a safe reserve. The
-  deployer holds 0.1 tBNB, so **gas is sufficient**.
-- Native mode remains supported, but still requires the full BNB/tBNB
-  quote amount to meet the Portal floors — that is what the old
-  ~3.75 tBNB figure was for. It does not apply to this demo.
+- Clearing: **0.0125 test USD/SEAL**; proceeds: **3,000 test USD**;
+  allocated: **240,000 SEAL**.
+- Pool reserves: **3,000 test USD / 240,000 SEAL**. LP dead-address plus
+  minimum-liquidity balances equal total LP supply (LP burned).
+- Token claims, refunds, and leftover claim completed. All transaction
+  hashes are recorded in `bsc-testnet.json`.
+- Deployer `0x731b992182Cca7e7acD7Fa8fbcd19CfDD64117a1` retained
+  **0.063860086 tBNB** after the independently verified live run.
+- Portal: `0x000042108465206185A077Edc3F3fd2b49060000` (chain 97).
+- Creation floor 1,500 test USD and graduation floor 3,000 test USD at 50%
+  pool share were met. tBNB covered gas + 0.005 salt-lock fee only.
+- Native mode remains supported, but still requires the full BNB/tBNB quote
+  amount to meet Portal floors.
 - ERC20 quote scope: plain Portal-enabled 18-decimal tokens only.
-  Fee-on-transfer quotes are rejected by balance-delta checks at
-  ticket/bid payment; rebasing/paused/blacklist-capable tokens are not
-  supported (a rebase or freeze mid-auction can break accounting or
-  lock refunds).
-
-## Addresses / config
-
-- Portal: `0x000042108465206185A077Edc3F3fd2b49060000` (chain 97),
-  probed live 2026-12-18: `SALT_LOCK_FEE = 0.005`, creation not paused
-  (`featureFlags = 0`).
-- Deployer (testnet-only key in `../.env.testnet`, gitignored, chmod
-  600): `0x731b992182Cca7e7acD7Fa8fbcd19CfDD64117a1`, holding 0.1 tBNB
-  (verify live before any deployment attempt).
-- Demo config + status live in `bsc-testnet.json` (`status:
-  NOT_DEPLOYED`, no txs recorded). The live run — factory deploy,
-  launcher creation via the Portal, commit/reveal/finalize/launch/claim
-  in test USD, recording token/pool/LP + tx hashes — has **not** been
-  executed yet and still needs final approval before it runs.
-
-## Vanity salt (mined, unused)
-
-- Salt: `0xfab3e94ad57370fb83b03425758517fd61457ab21cc2ea61abdc1f6b74bbb5e4`
-- Predicted token: `0xb50124B87c5C8B5475F22895670E8bEE962F7777`
-- Formula verified against 3 live `FlapSaltLocked` events: CREATE2
-  from Portal, EIP-1167 init code to FlapDirectTaxToken impl
-  `0x7777c57ff7dc441c1715b2e36fa581c48b782222`. `getSaltLock(salt)` =
-  locker 0x0, unused; predicted token has no code.
+  Fee-on-transfer quotes are rejected by balance-delta checks; rebasing/paused/blacklist-capable tokens are not supported.
+- Not tested live: post-launch trading, tax collection, and dividend
+  distribution. Project remains **not submitted**.
 
 ## Historical note: why the old plan needed 3.75 tBNB
 
@@ -74,13 +53,14 @@ history / QA report, not repeated here.
 BscScan testnet API V1 deprecated; Etherscan API V2 returns
 `Missing/Invalid API Key` without a key. Sourcify API v2 supports
 keyless verification (`POST /v2/verify/{chainId}/{address}`) — attempt
-after deployment. Not done yet (nothing deployed).
+for the deployed contracts; source verification is not claimed here.
 
 ## Tests
 
-`node test/run-tests.mjs` 13/13, `node test/run-portal-tests.mjs` 4/4,
+`node test/run-tests.mjs` 16/16, `node test/run-portal-tests.mjs` 6/6,
 `node dashboard/test-dashboard.mjs` 15/15, `node test/fuzz-clearing.mjs`
 5,000 model + 60 differential auctions, and
-`FORK_BLOCK=149161960 node test/run-fork-portal-tests.mjs` 4/4 against
-the real Portal (read-only RPC; evidence `FORK-EVIDENCE-2026-12-18.json`).
+`FORK_BLOCK=149161960 node test/run-fork-portal-tests.mjs` 7/7 against
+the real Portal (read-only RPC; evidence
+`FORK-EVIDENCE-DUAL-QUOTE-2026-12-18.json`).
 Funding note: `FUNDING-OPTIONS.md`.

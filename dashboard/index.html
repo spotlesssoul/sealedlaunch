@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SealedLaunch — sealed-bid fair launch for Flap · spotlesssoul</title>
-<meta name="description" content="Commit–reveal uniform-price auction as a Flap Pool Launch Launcher, dual-quote (native BNB or an enabled 18-decimal ERC20). Bid size and max price are private during commit; addresses are visible; bids open at reveal. Not anonymous participation. Interactive local simulation in Flap test USD, no install.">
+<meta name="description" content="Commit–reveal uniform-price auction as a Flap Pool Launch Launcher, dual-quote (native BNB or an enabled 18-decimal ERC20). Bid size and max price are private during commit; addresses are visible; bids open at reveal. Not anonymous participation. Live BSC-testnet demo complete in Flap test USD; interactive local simulation, no install.">
 <meta name="theme-color" content="#0b0e11">
 <link rel="stylesheet" href="styles.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%230b0e11'/%3E%3Cpath d='M50 8 84 20v27c0 22-14 36-34 44C30 83 16 69 16 47V20Z' fill='%23f0b90b'/%3E%3Crect x='34' y='45' width='32' height='24' rx='5' fill='%230b0e11'/%3E%3Cpath d='M41 45v-7a9 9 0 0 1 18 0v7' fill='none' stroke='%230b0e11' stroke-width='6'/%3E%3C/svg%3E">
@@ -18,7 +18,7 @@
           <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 88 18v30c0 24-16 40-38 48C28 88 12 72 12 48V18Z" fill="currentColor"/><rect x="32" y="44" width="36" height="26" rx="5" fill="#0b0e11"/><path d="M40 44v-8a10 10 0 0 1 20 0v8" fill="none" stroke="#0b0e11" stroke-width="6"/></svg>
           <span class="brand-text"><strong>SealedLaunch</strong><small>BNB Privacy Hackathon · Flap track · by spotlesssoul</small></span>
         </a>
-        <p class="top-status"><span class="status-dot" aria-hidden="true"></span><span><strong>Dashboard published</strong> · contracts not deployed live · not submitted · dual-quote demo in test USD (tBNB = gas only)</span></p>
+        <p class="top-status"><span class="status-dot" aria-hidden="true"></span><span><strong>Contracts deployed live on BSC testnet</strong> · demo complete · not submitted · test USD quote (tBNB = gas only)</span></p>
       </div>
       <nav class="top-nav" aria-label="Dashboard views">
         <a class="top-link" href="#/overview" data-nav="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10"/></svg><span>Overview</span></a>
@@ -53,9 +53,9 @@
       <strong>same clearing price</strong>. The proceeds then seed the Flap pool through the
       Portal — with <strong>no creator first-buy</strong> (<code>creatorBuyQuote = 0</code>).
       The quote is <strong>dual</strong>: native BNB (<code>quoteToken = address(0)</code>) or an
-      18-decimal ERC20 enabled in the Portal. The planned live demo uses Flap's BSC-testnet
-      <strong>test USD/USDT</strong> — mintable from the official faucet, no real value — so the
-      demo needs tBNB only for gas and the 0.005 salt-lock fee.
+      18-decimal ERC20 enabled in the Portal. The completed live demo used Flap's BSC-testnet
+      <strong>test USD/USDT</strong> — mintable from the official faucet, no real value — so it
+      needed tBNB only for gas and the 0.005 salt-lock fee.
     </p>
     <div class="hero-grid">
       <div class="hero-card">
@@ -88,24 +88,25 @@
       <div><dt>Price rule</dt><dd>Uniform clearing, floored at reserve</dd></div>
       <div><dt>Oversubscription</dt><dd>Pro-rata to demand, per-address cap</dd></div>
       <div><dt>Refund</dt><dd><code>bid − payment + ticket</code>, pull-based</dd></div>
-      <div><dt>Local tests</dt><dd>Auction 13/13 · Portal wiring (mock) 4/4 · Dashboard 15/15 · Fuzz 5,000 + 60 differential</dd></div>
+      <div><dt>Local tests</dt><dd>Auction 16/16 · Portal wiring (mock) 6/6 · Dashboard 15/15 · Fuzz 5,000 + 60 differential</dd></div>
       <div><dt>Quote modes</dt><dd>Native BNB (<code>address(0)</code>) or Portal-enabled 18-decimal ERC20</dd></div>
-      <div><dt>Planned demo quote</dt><dd>Flap test USD/USDT <code>0x190C989D5665a0e404B444b53CAE9AbCfb600157</code> (mintable, no value)</dd></div>
-      <div><dt>Deployment</dt><dd>Dashboard published · contracts not deployed live · not submitted</dd></div>
+      <div><dt>Live demo quote</dt><dd>Flap test USD/USDT <code>0x190C989D5665a0e404B444b53CAE9AbCfb600157</code> (mintable, no value)</dd></div>
+      <div><dt>Deployment</dt><dd>Live on BSC testnet · SEAL <a href="https://testnet.bscscan.com/address/0xb50124B87c5C8B5475F22895670E8bEE962F7777"><code>0xb50124B87c5C8B5475F22895670E8bEE962F7777</code></a> · project not submitted</dd></div>
     </dl>
 
     <div class="status-grid" aria-label="Project status summary">
       <article class="status-card"><span class="status-label">Dashboard</span><strong>Published</strong><p>Public judge path with local simulation. No wallet connection and no chain writes.</p></article>
-      <article class="status-card"><span class="status-label">Contracts</span><strong>Not deployed live</strong><p>Auction and Launcher are implemented and tested locally; no live auction exists yet.</p></article>
-      <article class="status-card"><span class="status-label">Demo funding</span><strong>Gas only — no longer blocked</strong><p>Dual-quote pivot: demo proceeds are ~3,000 mintable test USD (creation floor 1,500; graduation floor 3,000 at 50% pool share). tBNB covers only gas + 0.005 salt-lock fee — est. ~0.0065 tBNB at 0.1 gwei, 0.02 safe reserve; the deployer holds 0.1 tBNB, so gas is sufficient.</p></article>
-      <article class="status-card"><span class="status-label">Submission</span><strong>Not submitted</strong><p>Flap-track entry awaits the live testnet demo run and final approval. Nothing is deployed live yet.</p></article>
+      <article class="status-card"><span class="status-label">Contracts</span><strong>Deployed live</strong><p>Factory <a href="https://testnet.bscscan.com/address/0x34e2e9be4abfdc8eb10507f79bfb454f544938f1"><code>0x34e2e9be4abfdc8eb10507f79bfb454f544938f1</code></a> and Launcher <a href="https://testnet.bscscan.com/address/0xFF9EB3280590c9EA5e90405838Aa7F2c82769176"><code>0xFF9EB3280590c9EA5e90405838Aa7F2c82769176</code></a> completed the BSC-testnet demo.</p></article>
+      <article class="status-card"><span class="status-label">Live demo</span><strong>Complete</strong><p>Proceeds 3,000 mintable test USD, clearing 0.0125 test USD/SEAL, 240,000 SEAL allocated. <a href="https://testnet.bscscan.com/tx/0x25bb77124791256cb0a7bdb89bc7b2aa17a61319dcfac8dcbd8034d8d350acaf">Launch transaction</a> · pool <a href="https://testnet.bscscan.com/address/0x2f89AE665509D3773fce614345501e3a83F1E942"><code>0x2f89AE665509D3773fce614345501e3a83F1E942</code></a>.</p></article>
+      <article class="status-card"><span class="status-label">Submission</span><strong>Not submitted</strong><p>The live testnet demo is complete; the Flap-track entry still awaits final package approval.</p></article>
     </div>
     <div class="evidence-grid">
       <article class="card">
         <h3>Evidence snapshot</h3>
         <ul class="check-list">
-          <li>Auction tests <strong>13/13</strong>; Portal mock wiring <strong>4/4</strong></li>
-          <li>Real-Portal fork simulation <strong>4/4 scenarios · 118 assertions</strong> at pinned BSC-testnet block <strong>149161960</strong></li>
+          <li>Auction tests <strong>16/16</strong>; Portal mock wiring <strong>6/6</strong></li>
+          <li>Real-Portal fork simulation <strong>7/7 scenarios · 208 assertions</strong> at pinned BSC-testnet block <strong>149161960</strong></li>
+          <li>Live BSC-testnet demo complete: <a href="https://testnet.bscscan.com/tx/0x25bb77124791256cb0a7bdb89bc7b2aa17a61319dcfac8dcbd8034d8d350acaf">launch tx</a>, pool reserves <strong>3,000 test USD / 240,000 SEAL</strong>, LP burned, claims and refunds completed</li>
           <li>Fuzz: <strong>5,000</strong> model auctions + <strong>60</strong> differential contract auctions</li>
           <li>Finalize 200 participants batched ≤50; typical max <strong>1,160,052 gas/tx</strong></li>
         </ul>
@@ -123,7 +124,7 @@
   <section id="simulate" class="view panel" data-view="simulate" aria-labelledby="simulate-heading" hidden>
     <h2 id="simulate-heading" tabindex="-1">Interactive simulation <span class="muted">(local, mirrors the contract)</span></h2>
     <p>
-      This simulation runs in the planned demo's quote mode: <strong>Flap test USD</strong>
+      This local simulation uses the completed live demo's quote mode, at a smaller illustrative scale: <strong>Flap test USD</strong>
       (BSC-testnet test USD/USDT, mintable from the official faucet, no real value — demo bids
       are not capital at risk; what is proven is the mechanism and the Portal integration).
       Auction parameters: supply <strong>1,000 tokens</strong>, reserve <strong>3 test USD/token</strong>,
@@ -373,8 +374,10 @@
     <dl class="facts">
       <div><dt>Flap Portal</dt><dd><code>0x000042108465206185A077Edc3F3fd2b49060000</code> (BNB Chain / BSC Testnet)</dd></div>
       <div><dt>Quote modes</dt><dd><code>quoteToken = address(0)</code> → native BNB; otherwise a Portal-enabled 18-decimal ERC20</dd></div>
-      <div><dt>Planned demo</dt><dd>Quote = Flap test USD/USDT <code>0x190C989D5665a0e404B444b53CAE9AbCfb600157</code> (official faucet, mintable, no value) · proceeds target 3,000 test USD · creation floor 1,500 · graduation floor 3,000 at 50% pool share · tBNB only for gas + 0.005 salt-lock fee</dd></div>
-      <div><dt>Testnet probe (2026-12-18, read-only)</dt><dd>Chain 97 · Portal code present · <code>SALT_LOCK_FEE = 0.005 BNB</code> · creation not paused</dd></div>
+      <div><dt>Live demo</dt><dd>Quote = Flap test USD/USDT <code>0x190C989D5665a0e404B444b53CAE9AbCfb600157</code> (mintable, no value) · proceeds 3,000 test USD · clearing 0.0125 test USD/SEAL · allocated 240,000 SEAL · pool reserves 3,000 test USD / 240,000 SEAL · LP burned · claims/refunds complete</dd></div>
+      <div><dt>Live contracts</dt><dd>Implementation <a href="https://testnet.bscscan.com/address/0xa6b5b7fb39fb0b8193fce460091eab4cca1a247b"><code>0xa6b5b7fb39fb0b8193fce460091eab4cca1a247b</code></a> · Factory <a href="https://testnet.bscscan.com/address/0x34e2e9be4abfdc8eb10507f79bfb454f544938f1"><code>0x34e2e9be4abfdc8eb10507f79bfb454f544938f1</code></a> · Launcher <a href="https://testnet.bscscan.com/address/0xFF9EB3280590c9EA5e90405838Aa7F2c82769176"><code>0xFF9EB3280590c9EA5e90405838Aa7F2c82769176</code></a></dd></div>
+      <div><dt>Live token &amp; pool</dt><dd>SEAL <a href="https://testnet.bscscan.com/address/0xb50124B87c5C8B5475F22895670E8bEE962F7777"><code>0xb50124B87c5C8B5475F22895670E8bEE962F7777</code></a> · Pool <a href="https://testnet.bscscan.com/address/0x2f89AE665509D3773fce614345501e3a83F1E942"><code>0x2f89AE665509D3773fce614345501e3a83F1E942</code></a> · <a href="https://testnet.bscscan.com/tx/0x25bb77124791256cb0a7bdb89bc7b2aa17a61319dcfac8dcbd8034d8d350acaf">Launch transaction</a></dd></div>
+      <div><dt>Live network</dt><dd>BSC testnet (chain 97) · Portal creation and graduation floors met · project not submitted</dd></div>
       <div><dt>Contracts</dt><dd><code>SealedLaunch.sol</code> (auction) · <code>SealedLaunchFlap.sol</code> (Launcher) · <code>SealedLaunchFactory.sol</code> (lf-v1)</dd></div>
     </dl>
   </section>
@@ -383,12 +386,13 @@
   <section id="status" class="view panel" data-view="status" aria-labelledby="status-heading" hidden>
     <h2 id="status-heading" tabindex="-1">Status &amp; honest limitations</h2>
     <ul class="status-list">
-      <li><strong>Dashboard published; contracts not deployed live; project not submitted.</strong> This dashboard is a local simulation of the contract logic, not a live auction. There is no wallet connection and nothing to sign.</li>
-      <li><strong>Verified locally:</strong> auction tests 13/13 (uniform clearing, pro-rata, refunds, underfunded-reveal revert, sniper/order invariance, copycat reveal failure, batched 200-participant finalize gas, phase/ticket guards, seeded randomized invariant run, below-minimum cancel with full refunds, expired-launch cancel, 100x-ticket abort bound, cross-auction commitment replay rejection, rejecting/reentrant refund receivers), Portal-wiring tests 4/4 against a mock Portal (including pool opening price == clearing price and tax/duration config bounds), dashboard tests 15/15, and a fuzz campaign (5,000 model auctions + 60 differential contract auctions, invariants held).</li>
+      <li><strong>Dashboard published; contracts deployed live on BSC testnet; project not submitted.</strong> The live demo is complete, while the Simulate view remains a local simulation of the contract logic, not a live auction. There is no wallet connection and nothing to sign.</li>
+      <li><strong>Live evidence:</strong> implementation <a href="https://testnet.bscscan.com/address/0xa6b5b7fb39fb0b8193fce460091eab4cca1a247b"><code>0xa6b5b7fb39fb0b8193fce460091eab4cca1a247b</code></a>, factory <a href="https://testnet.bscscan.com/address/0x34e2e9be4abfdc8eb10507f79bfb454f544938f1"><code>0x34e2e9be4abfdc8eb10507f79bfb454f544938f1</code></a>, launcher <a href="https://testnet.bscscan.com/address/0xFF9EB3280590c9EA5e90405838Aa7F2c82769176"><code>0xFF9EB3280590c9EA5e90405838Aa7F2c82769176</code></a>, SEAL <a href="https://testnet.bscscan.com/address/0xb50124B87c5C8B5475F22895670E8bEE962F7777"><code>0xb50124B87c5C8B5475F22895670E8bEE962F7777</code></a>, pool <a href="https://testnet.bscscan.com/address/0x2f89AE665509D3773fce614345501e3a83F1E942"><code>0x2f89AE665509D3773fce614345501e3a83F1E942</code></a>, and <a href="https://testnet.bscscan.com/tx/0x25bb77124791256cb0a7bdb89bc7b2aa17a61319dcfac8dcbd8034d8d350acaf">launch transaction</a>. Clearing was 0.0125 test USD/SEAL; proceeds were 3,000 test USD; 240,000 SEAL were allocated; pool reserves are 3,000 test USD / 240,000 SEAL; LP dead-address plus minimum-liquidity balances equal total LP supply; token claims, refunds, and leftover claim completed.</li>
+      <li><strong>Verified locally:</strong> auction tests 16/16 (uniform clearing, pro-rata, refunds, underfunded-reveal revert, sniper/order invariance, copycat reveal failure, batched 200-participant finalize gas, phase/ticket guards, seeded randomized invariant run, below-minimum cancel with full refunds, expired-launch cancel, 100x-ticket abort bound, cross-auction commitment replay rejection, rejecting/reentrant refund receivers), Portal-wiring tests 6/6 against a mock Portal (including pool opening price == clearing price and tax/duration config bounds), dashboard tests 15/15, and a fuzz campaign (5,000 model auctions + 60 differential contract auctions, invariants held).</li>
       <li><strong>Taxes are declared and bounded:</strong> buy/sell tax each ≤ 1000 bps (10%), anti-farmer ≤ 7 days, tax duration ≤ 90 days (demo: 300/500 bps, 1 day, 30 days). While taxes or the anti-farmer window apply, the effective pool price differs from the clearing price.</li>
       <li><strong>Last-revealer abort is bounded, not eliminated:</strong> revealed bids are capped at 100x the fixed ticket, so abstaining after seeing other bids forfeits at least 1% of the largest enterable position.</li>
-      <li><strong>Portal evidence:</strong> mock tests cover documented wiring rules, and a read-only fork test against the real BSC-testnet Portal at pinned block 149161960 passed 4/4 scenarios with 118 assertions. That is simulation evidence, not a live deployment or live trading proof.</li>
-      <li><strong>Demo funding — former blocker removed by the dual-quote pivot:</strong> the earlier native-only demo needed ~3.75 tBNB because the Portal floors had to be met in tBNB. The planned demo instead quotes in Flap's BSC-testnet test USD/USDT (<code>0x190C989D5665a0e404B444b53CAE9AbCfb600157</code>), mintable from the official faucet with no real value: proceeds target 3,000 test USD, creation floor 1,500, graduation floor 3,000 at 50% pool share. tBNB is then only gas + the 0.005 salt-lock fee — estimated ~0.0065 tBNB total at 0.1 gwei, 0.02 as a safe reserve — and the deployer holds 0.1 tBNB, so gas is sufficient. Honestly: demo bids are mintable test tokens, not capital at risk; the demo proves the mechanism and Portal integration, not market demand. This static dashboard does not read balances live and does not display a current balance. The vanity salt is already mined. On BSC Testnet a factory can be tested before being enabled; audit + enable is a mainnet gate.</li>
+      <li><strong>Portal evidence:</strong> mock tests cover documented wiring rules; a read-only fork test against the real BSC-testnet Portal at pinned block 149161960 passed 7/7 scenarios with 208 assertions; and the live BSC-testnet demo completed through Portal launch, distribution, claims, refunds, and LP burn. Post-launch trading, tax collection, and dividend distribution have not been tested live.</li>
+      <li><strong>Demo funding — former blocker removed by the dual-quote pivot:</strong> the earlier native-only demo needed ~3.75 tBNB because the Portal floors had to be met in tBNB. The completed demo instead quoted in Flap's BSC-testnet test USD/USDT (<code>0x190C989D5665a0e404B444b53CAE9AbCfb600157</code>), mintable from the official faucet with no real value: proceeds were 3,000 test USD, meeting the 1,500 creation floor and 3,000 graduation floor at 50% pool share. tBNB covered only gas + the 0.005 salt-lock fee; the deployer retained 0.063860086 tBNB after the independently verified live run. Honestly: demo bids are mintable test tokens, not capital at risk; the demo proves the mechanism and Portal integration, not market demand. This static dashboard does not read balances live; the remaining balance above is a dated post-deploy record. On BSC Testnet a factory can be tested before being enabled; audit + enable is a mainnet gate.</li>
       <li><strong>Quote-token limits:</strong> native mode (<code>quoteToken = address(0)</code>) still needs the full BNB/tBNB quote amount to meet the Portal floors. ERC20 mode accepts only Portal-enabled 18-decimal tokens; fee-on-transfer quotes are rejected by balance-delta checks, and rebasing/paused/blacklist-capable tokens are not supported (a rebase or freeze mid-auction can break accounting or lock refunds).</li>
       <li><strong>Privacy boundary restated:</strong> bid size and max price are private only during commit; addresses are visible; bids are public at reveal; participation is not anonymous and not Sybil-proof.</li>
     </ul>
@@ -397,7 +401,7 @@
 
 <footer>
   <p>SealedLaunch · sealed-bid fair launch for Flap · built by <strong>spotlesssoul</strong> · <a href="https://github.com/spotlesssoul/sealedlaunch">GitHub repository</a></p>
-  <p class="muted small">Static dashboard, zero dependencies, works offline. Simulation only — no chain state is read or written.</p>
+  <p class="muted small">Static dashboard, zero dependencies, works offline. Simulation and static live-evidence links only — no chain state is read or written by this page.</p>
 </footer>
   </div>
 </div>

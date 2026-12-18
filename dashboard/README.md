@@ -18,7 +18,7 @@ a horizontally scrollable nav.
 - Explains commit / reveal / uniform clearing (pro-rata) / pull-based refund,
   the dual-quote design (`quoteToken = address(0)` = native BNB, otherwise a
   Portal-enabled 18-decimal ERC20), and the Flap Portal launch flow. The
-  simulation runs in the planned demo's quote mode — Flap BSC-testnet test
+  simulation runs in the completed live demo's quote mode — Flap BSC-testnet test
   USD/USDT (`0x190C989D5665a0e404B444b53CAE9AbCfb600157`, mintable from the
   official faucet, no real value) — at demo scale: 1,000 tokens, reserve
   3 test USD, ticket 20, bids 1,500/1,000/1,000 targeting ~3,000 test USD of
@@ -40,20 +40,22 @@ a horizontally scrollable nav.
 - Privacy claim stated exactly: bid size + max price private during commit,
   participant addresses visible, bids public at reveal — **not anonymous,
   not anti-Sybil**.
-- Honest status: dashboard published; contracts not deployed live;
-  project not submitted. Portal wiring verified against a mock and by
-  real-Portal fork simulation (4/4 scenarios, 118 assertions, pinned
-  BSC-testnet block 149161960; QA §9), but no live deployment exists
-  yet. The former ~3.75 tBNB funding requirement (native-only demo meeting
-  the Portal floors in tBNB) is removed by the dual-quote pivot: demo
-  proceeds are ~3,000 mintable test USD (creation floor 1,500;
-  graduation floor 3,000 at 50% pool share) and tBNB covers only gas +
-  the 0.005 salt-lock fee (est. ~0.0065 tBNB at 0.1 gwei; 0.02 safe
-  reserve; deployer holds 0.1 tBNB, so gas is sufficient). Native mode
+- Honest status: dashboard published; contracts deployed live on BSC
+  testnet; project not submitted. Live implementation `0xa6b5b7fb39fb0b8193fce460091eab4cca1a247b`,
+  factory `0x34e2e9be4abfdc8eb10507f79bfb454f544938f1`, launcher `0xFF9EB3280590c9EA5e90405838Aa7F2c82769176`,
+  SEAL `0xb50124B87c5C8B5475F22895670E8bEE962F7777`, pool `0x2f89AE665509D3773fce614345501e3a83F1E942`, launch tx
+  `0x25bb77124791256cb0a7bdb89bc7b2aa17a61319dcfac8dcbd8034d8d350acaf`. Clearing 0.0125 test USD/SEAL, proceeds 3,000
+  test USD, allocated 240,000 SEAL, reserves 3,000 test USD / 240,000
+  SEAL, LP burned, claims/refunds complete. Portal wiring was also
+  verified by real-Portal fork simulation (7/7 scenarios, 208 assertions,
+  pinned BSC-testnet block 149161960; QA §10). The former ~3.75 tBNB
+  funding requirement was removed by the dual-quote pivot; tBNB covered
+  gas + the 0.005 salt-lock fee and the deployer retained 0.063860086
+  tBNB after the live run. Native mode
   still requires the full BNB/tBNB quote amount for the floors.
   Fee-on-transfer ERC20 quotes are rejected by balance-delta checks;
   rebasing/paused/blacklist-capable quote tokens are not supported.
-  The static dashboard does not read or display a live deployer balance.
+  The static dashboard does not read balances live; balances shown are dated records.
 
 ## Run locally
 
@@ -77,4 +79,4 @@ above-reserve clearing within the declared 0.1% tolerance, reordering
 invariance, unit parsing, hash routing, the multi-view shell, and
 commitment-preview/input-lock and dual-quote demo-fact regressions. 15/15.
 
-Identity: spotlesssoul. Simulation only — no wallet, no chain state.
+Identity: spotlesssoul. Local simulation plus static live-evidence links — no wallet or chain reads/writes by the dashboard.

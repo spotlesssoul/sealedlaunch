@@ -2,7 +2,7 @@
    Local, in-browser simulation only: no wallet, no network, no chain calls.
    The contract is dual-quote: quoteToken == address(0) means native BNB;
    otherwise the quote is an 18-decimal ERC20 enabled in the Flap Portal.
-   This simulation models the planned live demo quote — Flap's BSC-testnet
+   This simulation models the completed live demo quote — Flap's BSC-testnet
    test USD/USDT (mintable from the official faucet, no real value) — so
    every simulated amount below is denominated in test USD, not BNB.
    tBNB in the demo is only gas plus the 0.005 salt-lock fee.
